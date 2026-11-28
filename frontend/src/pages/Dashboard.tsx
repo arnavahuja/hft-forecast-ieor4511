@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useJobs, usePluginHealth, useRuns } from '@/api/hooks'
 import {
@@ -9,14 +10,24 @@ import {
   ProgressBar,
   Skeleton,
   StatusBadge,
+  Toggle,
 } from '@/components/ui'
 import { formatDateTime, formatNumber, signClass } from '@/lib/format'
 
+const SHOWN = 8
+
 export function DashboardPage() {
-  const runs = useRuns({ limit: 8 })
+  // one `hftf ml econ` creates a book per name per model -- 80 of them for a four-model
+  // pipeline run -- and the API lists backtests by default, so the trained models anyone
+  // actually opens never appear here at all. Ask for them by kind instead.
+  const [perName, setPerName] = useState(false)
+  const models = useRuns({ limit: SHOWN, kind: 'ml' })
+  const books = useRuns({ limit: SHOWN })
+  const runs = perName ? books : models
   const jobs = useJobs()
   const health = usePluginHealth()
   const active = (jobs.data ?? []).filter((j) => j.status === 'queued' || j.status === 'running')
+  const shown = runs.data ?? []
   return (
     <div>
       <PageHeader
@@ -40,7 +51,14 @@ export function DashboardPage() {
         }
       />
       <div className="grid gap-4 xl:grid-cols-3">
-        <Card title="Recent runs" className="xl:col-span-2" padded={false}>
+        <Card
+          title={perName ? 'Recent books' : 'Recent models'}
+          className="xl:col-span-2"
+          padded={false}
+          actions={
+            <Toggle id="per-name" checked={perName} onChange={setPerName} label="Per-name books" />
+          }
+        >
           {runs.isPending ? (
             <div className="p-4">
               <Skeleton height={200} />
@@ -49,9 +67,9 @@ export function DashboardPage() {
             <div className="p-4">
               <ErrorState error={runs.error} onRetry={() => void runs.refetch()} />
             </div>
-          ) : runs.data.length === 0 ? (
+          ) : shown.length === 0 ? (
             <div className="p-4">
-              <EmptyState title="No runs yet">
+              <EmptyState title={perName ? 'No books yet' : 'No models yet'}>
                 Train a model with <code>hftf ml run</code>, then run the economic test with{' '}
                 <code>hftf ml econ</code>.
               </EmptyState>
@@ -62,14 +80,18 @@ export function DashboardPage() {
                 <tr className="border-b border-border text-left text-2xs uppercase tracking-wide text-muted">
                   <th className="px-3 py-2 font-medium">Run</th>
                   <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 text-right font-medium">CAGR</th>
-                  <th className="px-3 py-2 text-right font-medium">Sharpe</th>
-                  <th className="px-3 py-2 text-right font-medium">Max DD</th>
+                  {perName && (
+                    <>
+                      <th className="px-3 py-2 text-right font-medium">CAGR</th>
+                      <th className="px-3 py-2 text-right font-medium">Sharpe</th>
+                      <th className="px-3 py-2 text-right font-medium">Max DD</th>
+                    </>
+                  )}
                   <th className="px-3 py-2 font-medium">Created</th>
                 </tr>
               </thead>
               <tbody>
-                {runs.data.map((r) => (
+                {shown.map((r) => (
                   <tr
                     key={r.id}
                     className="border-b border-border/60 last:border-0 hover:bg-elevated"
@@ -83,17 +105,22 @@ export function DashboardPage() {
                     <td className="px-3 py-2">
                       <StatusBadge status={r.status} />
                     </td>
-                    <td
-                      className={`px-3 py-2 text-right font-mono tabular-nums ${signClass(r.headline.cagr)}`}
-                    >
-                      {formatNumber(r.headline.cagr, 'percent')}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {formatNumber(r.headline.sharpe, 'ratio')}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-negative">
-                      {formatNumber(r.headline.max_drawdown, 'percent')}
-                    </td>
+                    {/* an ml run has no equity curve, so these three are always blank for it */}
+                    {perName && (
+                      <>
+                        <td
+                          className={`px-3 py-2 text-right font-mono tabular-nums ${signClass(r.headline.cagr)}`}
+                        >
+                          {formatNumber(r.headline.cagr, 'percent')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                          {formatNumber(r.headline.sharpe, 'ratio')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-negative">
+                          {formatNumber(r.headline.max_drawdown, 'percent')}
+                        </td>
+                      </>
+                    )}
                     <td className="px-3 py-2 text-secondary">{formatDateTime(r.created_at)}</td>
                   </tr>
                 ))}
