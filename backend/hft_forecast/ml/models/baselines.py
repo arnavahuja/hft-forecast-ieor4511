@@ -113,7 +113,8 @@ class LastSign(Forecaster):
 
     def predict(self, x: FloatArray) -> tuple[FloatArray, FloatArray]:
         """Sign of the signal, with the training dead zone reused as the flat band."""
-        signal = np.nan_to_num(x[:, self._column])
+        # float64: the design matrix is float32 and the predictions schema is not
+        signal = np.nan_to_num(x[:, self._column]).astype(np.float64)
         probabilities = np.zeros((len(x), N_CLASSES))
         probabilities[signal < -self._tau, 0] = 1.0
         probabilities[np.abs(signal) <= self._tau, 1] = 1.0
@@ -172,7 +173,9 @@ class LogitRidge(Forecaster):
         self._regressor = Pipeline(
             [("scale", StandardScaler()), ("ridge", Ridge(alpha=p.alpha, random_state=seed))]
         )
-        clean = np.nan_to_num(x)
+        # copy=False: x is already a fold's slice, which fancy indexing copied for us, so
+        # filling its NaNs in place saves a second array the size of the training fold
+        clean = np.nan_to_num(x, copy=False)
         kwargs = {} if sample_weight is None else {"sample_weight": sample_weight}
         self._classifier.fit(clean, y_dir, **{f"logit__{k}": v for k, v in kwargs.items()})
         self._regressor.fit(clean, y_ret, **{f"ridge__{k}": v for k, v in kwargs.items()})
@@ -191,7 +194,9 @@ class LogitRidge(Forecaster):
         out = np.zeros((len(x), N_CLASSES))
         for column, label in enumerate(self._classes):
             out[:, CLASSES.index(int(label))] = fitted[:, column]
-        predicted: FloatArray = self._regressor.predict(clean)
+        # back to float64: the predictions schema is frozen, and a float32 column cannot
+        # be stacked with the baselines' float64 one
+        predicted: FloatArray = self._regressor.predict(clean).astype(np.float64)
         return out, predicted
 
     def state_dict(self) -> dict[str, Any]:

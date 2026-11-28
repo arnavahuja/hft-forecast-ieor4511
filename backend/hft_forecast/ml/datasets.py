@@ -286,13 +286,19 @@ def load_dataset(directory: Path, instruments: list[str] | None = None) -> pl.Da
 
 
 def design_matrix(frame: pl.DataFrame) -> tuple[FloatArray, list[str]]:
-    """The ``f_*`` columns as a float matrix, with NaN for nulls.
+    """The ``f_*`` columns as a float32 matrix, with NaN for nulls.
 
-    float64 rather than the float32 of the design: sklearn upcasts anyway, and a fold's rows
-    are a subset. A group whose model needs float32 casts inside its own ``fit``.
+    float32 is what the design asks for and it is the difference between fitting a universe
+    and swapping: 12 M bars x 60 features is 2.8 GB rather than 5.6 GB, every copy a fitter
+    makes along the way is halved, and :func:`windowed` keeps the dtype, so a sequence
+    model's ``(n, lookback, f)`` array halves too. scikit-learn's ``lbfgs`` and ``Ridge``
+    both accept float32 and keep it; the loss of precision is far below the noise in a
+    feature whose information coefficient is 0.1.
+
+    A model that genuinely needs float64 casts inside its own ``fit``.
     """
     columns = feature_columns(frame)
-    matrix: FloatArray = frame.select(columns).to_numpy().astype(np.float64)
+    matrix: FloatArray = frame.select(columns).to_numpy().astype(np.float32)
     return matrix, columns
 
 

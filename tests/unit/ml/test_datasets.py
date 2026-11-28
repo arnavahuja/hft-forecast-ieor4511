@@ -272,3 +272,17 @@ def test_an_unknown_label_price_is_refused(data_service, experiment):
     nonsense = experiment.model_copy(update={"label_price": "not_a_column"})
     with pytest.raises(ConfigError):
         build_dataset(nonsense, data_service)
+
+
+def test_the_design_matrix_is_float32():
+    """Halving the matrix is what makes a 50-name universe fit in 16 GB."""
+    import numpy as np
+    import polars as pl
+
+    from hft_forecast.ml.datasets import design_matrix
+
+    frame = pl.DataFrame({"f_a": [1.0, 2.0], "f_b": [3.0, None], "other": [1, 2]})
+    matrix, columns = design_matrix(frame)
+    assert matrix.dtype == np.float32
+    assert columns == ["f_a", "f_b"]
+    assert np.isnan(matrix[1, 1])
