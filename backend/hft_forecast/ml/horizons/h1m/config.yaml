@@ -22,8 +22,10 @@ features:
   - name: basic
     params:
       # every lookback here used to be shorter than the 60 s horizon, which is the first
-      # thing the sponsor called out; 12 bars is the horizon itself and 360 is half an hour
-      return_lags: [1, 12, 60, 180, 360]
+      # thing the sponsor called out; 12 bars is the horizon itself and 360 is half an hour.
+      # 10 stays in the list only because the `last_sign` baseline reads f_logret_10 and
+      # takes no params from the config.
+      return_lags: [1, 10, 12, 60, 180, 360]
       vol_windows: [12, 60, 180]   # 1, 5 and 15 minutes on this grid
   - name: ofi            # Cont, Kukanov and Stoikov (2014); level 1 only
     params:
