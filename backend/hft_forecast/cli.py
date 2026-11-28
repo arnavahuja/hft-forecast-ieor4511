@@ -513,6 +513,17 @@ def ml_econ(
     run_id: Annotated[str, typer.Argument(help="An ml run id")],
     cross_sectional: Annotated[bool, typer.Option(help="Run the cross-sectional book")] = False,
     variant: Annotated[str, typer.Option(help="Cost variant")] = "quoted_spread",
+    gate: Annotated[
+        float,
+        typer.Option(
+            help="Trade only when the forecast beats this multiple of the half spread "
+            "(0 keeps the ungated test that takes the sign of every bar)"
+        ),
+    ] = 0.0,
+    overlap: Annotated[
+        str,
+        typer.Option(help="With --gate: 'replace' holds one position, 'average' holds hold_bars"),
+    ] = "replace",
 ) -> None:
     """Run the economic test for a trained model through the backtest engine."""
     import polars as pl
@@ -524,6 +535,7 @@ def ml_econ(
         per_name_configs,
         pooled_returns,
     )
+    from hft_forecast.ml.sizing import gated_per_name_configs
     from hft_forecast.ml.train import PREDICTIONS_FILE
 
     services = _services()
@@ -540,11 +552,14 @@ def ml_econ(
             f"not from manifest '{cfg.manifest}'. Pull that range first.",
             err=True,
         )
-    configs = (
-        [cross_sectional_config(cfg, predictions, label, variant)]
-        if cross_sectional
-        else per_name_configs(cfg, predictions, label, variant)
-    )
+    if cross_sectional:
+        configs = [cross_sectional_config(cfg, predictions, label, variant)]
+    elif gate > 0:
+        configs = gated_per_name_configs(
+            cfg, predictions, label, variant, spread_multiple=gate, overlap=overlap
+        )
+    else:
+        configs = per_name_configs(cfg, predictions, label, variant)
     books: dict[str, pl.DataFrame] = {}
     for backtest in configs:
         done = services.execute_run(backtest)

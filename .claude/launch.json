@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hftf",
+      "runtimeExecutable": "./scripts/run.sh",
+      "runtimeArgs": [],
+      "port": 5173
+    }
+  ]
+}
