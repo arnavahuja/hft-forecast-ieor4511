@@ -1,10 +1,28 @@
 import { usePlugins, useSettings, useWrdsTest } from '@/api/hooks'
-import { Badge, Button, Card, ErrorState, PageHeader, Skeleton } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Label,
+  PageHeader,
+  Select,
+  Skeleton,
+} from '@/components/ui'
+import { useThemeStore, type ThemeChoice } from '@/store/theme'
+
+const THEMES: { value: ThemeChoice; label: string }[] = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'system', label: 'Match the system' },
+]
 
 export function SettingsPage() {
   const settings = useSettings()
   const plugins = usePlugins()
   const wrds = useWrdsTest()
+  const choice = useThemeStore((s) => s.choice)
+  const setChoice = useThemeStore((s) => s.setChoice)
   return (
     <div className="space-y-4">
       <PageHeader
@@ -12,6 +30,24 @@ export function SettingsPage() {
         subtitle="Settings come from environment variables and .env; secrets never appear here."
       />
       <div className="grid gap-4 xl:grid-cols-2">
+        <Card title="Appearance">
+          <Label htmlFor="theme">Theme</Label>
+          <Select
+            id="theme"
+            className="w-56"
+            value={choice}
+            onChange={(e) => setChoice(e.target.value as ThemeChoice)}
+          >
+            {THEMES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </Select>
+          <p className="mt-3 text-2xs text-muted">
+            Stored in this browser, not on the server. Charts follow it too.
+          </p>
+        </Card>
         <Card title="Application">
           {settings.isPending ? (
             <Skeleton height={160} />

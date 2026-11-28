@@ -3,8 +3,42 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  /* The dark theme, and the default: a browser with no stored choice gets this.
+     Values are bare `R G B` triples because Tailwind wraps them in rgb(... / <alpha-value>)
+     so that `bg-accent/30` still works. Keep them in step with src/theme/tokens.ts. */
+  :root {
+    --c-canvas: 10 10 10;
+    --c-surface: 18 18 18;
+    --c-elevated: 26 26 26;
+    --c-border: 38 38 38;
+    --c-primary: 237 237 237;
+    --c-secondary: 163 163 163;
+    --c-muted: 107 107 107;
+    --c-accent: 20 184 166;
+    --c-accent-strong: 13 148 136;
+    --c-positive: 34 197 94;
+    --c-negative: 239 68 68;
+    --c-warning: 245 158 11;
+    --c-info: 56 189 248;
     color-scheme: dark;
+  }
+
+  /* The light theme. Set by the theme store as data-theme="light" on <html>. */
+  :root[data-theme='light'] {
+    --c-canvas: 255 255 255;
+    --c-surface: 247 248 249;
+    --c-elevated: 236 238 240;
+    --c-border: 213 218 222;
+    --c-primary: 20 24 27;
+    --c-secondary: 74 82 88;
+    --c-muted: 118 126 133;
+    --c-accent: 13 148 136;
+    --c-accent-strong: 15 118 110;
+    --c-positive: 21 128 61;
+    --c-negative: 220 38 38;
+    --c-warning: 180 83 9;
+    --c-info: 3 105 161;
+    color-scheme: light;
   }
   body {
     @apply bg-canvas font-sans text-primary antialiased;
@@ -21,8 +55,9 @@
   ::selection {
     @apply bg-accent/30;
   }
+  /* inherit, so the native picker follows the theme rather than pinning itself dark */
   input[type='date'] {
-    color-scheme: dark;
+    color-scheme: inherit;
   }
   ::-webkit-scrollbar {
     width: 10px;

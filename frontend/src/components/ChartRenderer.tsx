@@ -2,7 +2,8 @@ import * as echarts from 'echarts'
 import ReactECharts from 'echarts-for-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { buildOption, type ChartSpec } from '@/charts/registry'
-import { ECHARTS_THEME_NAME } from '@/theme/echartsTheme'
+import { useTheme } from '@/store/theme'
+import { echartsThemeName } from '@/theme/echartsTheme'
 
 export interface ZoomWindow {
   start: string
@@ -32,10 +33,11 @@ function toIso(value: unknown): string | null {
 export function ChartRenderer({ spec, colors = EMPTY_COLORS, group, height = 300, onZoom }: Props) {
   const ref = useRef<ReactECharts>(null)
   const timer = useRef<number | undefined>(undefined)
+  const theme = useTheme()
   const zoomable = spec.time_series
   const option = useMemo(
-    () => buildOption(spec, { colors, zoom: zoomable && Boolean(onZoom ?? group) }),
-    [spec, colors, zoomable, onZoom, group],
+    () => buildOption(spec, { colors, zoom: zoomable && Boolean(onZoom ?? group), theme }),
+    [spec, colors, zoomable, onZoom, group, theme],
   )
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export function ChartRenderer({ spec, colors = EMPTY_COLORS, group, height = 300
     <ReactECharts
       ref={ref}
       option={option}
-      theme={ECHARTS_THEME_NAME}
+      theme={echartsThemeName(theme)}
       notMerge
       lazyUpdate
       onEvents={onEvents}

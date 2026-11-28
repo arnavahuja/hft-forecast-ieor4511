@@ -13,7 +13,7 @@ import type {
 import type { Schemas } from '@/api/client'
 import { formatAxis, formatNumber, type NumberFormat } from '@/lib/format'
 import { roleColor } from '@/lib/runColors'
-import { divergingScale, tokens } from '@/theme/tokens'
+import { divergingScale, lightDivergingScale, palette, type Tokens } from '@/theme/tokens'
 
 export type ChartSpec = Schemas['ChartSpec']
 export type ChartType = Schemas['ChartType']
@@ -25,6 +25,9 @@ export interface RenderContext {
   colors: Record<string, string>
   /** Show the zoom slider (time series charts). */
   zoom: boolean
+  /** The resolved app theme. A canvas cannot inherit the CSS variables, so the colors
+   *  that are not part of the registered ECharts theme are chosen here. */
+  theme?: 'dark' | 'light'
 }
 
 export type ChartRenderer = (spec: ChartSpec, ctx: RenderContext) => EChartsOption
@@ -102,7 +105,7 @@ function tooltipFormatter(spec: ChartSpec) {
   }
 }
 
-function annotations(spec: ChartSpec): Record<string, unknown> {
+function annotations(spec: ChartSpec, t: Tokens): Record<string, unknown> {
   const bands = spec.annotations.filter((a) => a.kind === 'band')
   const vlines = spec.annotations.filter((a) => a.kind === 'vline')
   const hlines = spec.annotations.filter((a) => a.kind === 'hline')
@@ -110,8 +113,8 @@ function annotations(spec: ChartSpec): Record<string, unknown> {
   if (bands.length) {
     out.markArea = {
       silent: true,
-      itemStyle: { color: tokens.fill.negativeBand },
-      label: { color: tokens.text.secondary, fontSize: 10, position: 'insideTop' },
+      itemStyle: { color: t.fill.negativeBand },
+      label: { color: t.text.secondary, fontSize: 10, position: 'insideTop' },
       data: bands.map((b) => [
         { xAxis: b.start as string, name: b.label },
         { xAxis: b.end as string },
@@ -122,7 +125,7 @@ function annotations(spec: ChartSpec): Record<string, unknown> {
     out.markLine = {
       silent: true,
       symbol: 'none',
-      lineStyle: { color: tokens.text.muted, type: 'dashed' },
+      lineStyle: { color: t.text.muted, type: 'dashed' },
       data: [
         ...vlines.map((l) => ({ xAxis: l.value as string, name: l.label })),
         ...hlines.map((l) => ({ yAxis: l.value as number, name: l.label })),
@@ -133,7 +136,8 @@ function annotations(spec: ChartSpec): Record<string, unknown> {
 }
 
 function cartesianSeries(spec: ChartSpec, ctx: RenderContext): SeriesOption[] {
-  const extras = annotations(spec)
+  const t = palette(ctx.theme ?? 'dark')
+  const extras = annotations(spec, t)
   return spec.series.map((s, i) => {
     const kind = s.render_as ?? spec.type
     const color = seriesColor(s, ctx)
@@ -152,7 +156,7 @@ function cartesianSeries(spec: ChartSpec, ctx: RenderContext): SeriesOption[] {
       const data = colorBySign
         ? (s.data as Row[]).map((row) => {
             const v = toNumber(row[1]) ?? 0
-            return { value: row, itemStyle: { color: v >= 0 ? tokens.positive : tokens.negative } }
+            return { value: row, itemStyle: { color: v >= 0 ? t.positive : t.negative } }
           })
         : common.data
       return {
@@ -210,7 +214,7 @@ const cartesian: ChartRenderer = (spec, ctx) => {
   }
 }
 
-const heatmap: ChartRenderer = (spec) => {
+const heatmap: ChartRenderer = (spec, ctx) => {
   const s = spec.series[0]
   const data = (s?.data ?? []) as Row[]
   const values = data.map((r) => toNumber(r[2])).filter((v): v is number => v !== null)
@@ -250,7 +254,7 @@ const heatmap: ChartRenderer = (spec) => {
       left: 'center',
       bottom: 8,
       itemHeight: 120,
-      inRange: { color: [...divergingScale] },
+      inRange: { color: [...(ctx.theme === 'light' ? lightDivergingScale : divergingScale)] },
       formatter: (v: unknown) => formatAxis(Number(v), format),
     },
     series: [
@@ -260,10 +264,10 @@ const heatmap: ChartRenderer = (spec) => {
         label: {
           show: data.length <= 400,
           fontSize: 10,
-          color: tokens.text.primary,
+          color: palette(ctx.theme ?? 'dark').text.primary,
           formatter: (p: unknown) => formatAxis(Number((p as { value: Row }).value[2]), format),
         },
-        itemStyle: { borderColor: tokens.bg.base, borderWidth: 1 },
+        itemStyle: { borderColor: palette(ctx.theme ?? 'dark').bg.base, borderWidth: 1 },
       },
     ],
   }
@@ -279,7 +283,10 @@ const boxplot: ChartRenderer = (spec, ctx) => {
       type: 'boxplot',
       name: s.name,
       data: s.data,
-      itemStyle: { color: 'transparent', borderColor: seriesColor(s, ctx) ?? tokens.accent },
+      itemStyle: {
+        color: 'transparent',
+        borderColor: seriesColor(s, ctx) ?? palette(ctx.theme ?? 'dark').accent,
+      },
     })) as SeriesOption[],
   }
 }

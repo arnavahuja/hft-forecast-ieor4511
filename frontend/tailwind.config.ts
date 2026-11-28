@@ -1,27 +1,17 @@
 import type { Config } from 'tailwindcss'
-import { tokens } from './src/theme/tokens'
+import { colorPalette } from './src/theme/vars'
 
 // Tailwind's default palette includes purple/violet/indigo/fuchsia; we replace the whole
-// color palette with design tokens so those classes do not exist at all.
+// color palette with design tokens so those classes do not exist at all. The values are CSS
+// variables rather than literals so that light mode is a `data-theme` attribute on <html>
+// and not a second set of classes on every component; `index.css` defines both sets.
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     colors: {
       transparent: 'transparent',
       current: 'currentColor',
-      canvas: tokens.bg.base,
-      surface: tokens.bg.surface,
-      elevated: tokens.bg.elevated,
-      border: tokens.border,
-      primary: tokens.text.primary,
-      secondary: tokens.text.secondary,
-      muted: tokens.text.muted,
-      accent: tokens.accent,
-      'accent-strong': tokens.accentStrong,
-      positive: tokens.positive,
-      negative: tokens.negative,
-      warning: tokens.warning,
-      info: tokens.info,
+      ...colorPalette,
     },
     extend: {
       fontFamily: {

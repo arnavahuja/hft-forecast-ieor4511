@@ -5,10 +5,21 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { router } from '@/router'
-import { ECHARTS_THEME_NAME, echartsTheme } from '@/theme/echartsTheme'
+import { applyStoredTheme } from '@/store/theme'
+import {
+  ECHARTS_LIGHT_THEME_NAME,
+  ECHARTS_THEME_NAME,
+  echartsLightTheme,
+  echartsTheme,
+} from '@/theme/echartsTheme'
 import './index.css'
 
 echarts.registerTheme(ECHARTS_THEME_NAME, echartsTheme)
+echarts.registerTheme(ECHARTS_LIGHT_THEME_NAME, echartsLightTheme)
+
+// before the first paint: the store rehydrates after React renders, and a frame of the
+// wrong theme is the one thing a theme toggle must not do
+applyStoredTheme()
 
 const MAX_RETRIES = 2
 
