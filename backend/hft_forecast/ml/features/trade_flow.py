@@ -55,6 +55,12 @@ class TradeFlowParams(PluginParams):
         default=True,
         description="Also aggregate the flow from the session open (an expanding window)",
     )
+    intensity: bool = Field(
+        default=True,
+        description="Add the how-much columns (volume, trade count, trade size, effective "
+        "spread, scaled signed volume). All of them ranked at |IC| < 0.006 over 800 "
+        "h1m blocks, so that group turns them off",
+    )
 
 
 @register_feature_set(name="trade_flow", version="1.0.0")
@@ -105,6 +111,20 @@ class TradeFlow(FeatureSet):
         at_the_quotes = quote_rule.abs() >= 1.0 - EPS
         emo_rule = pl.when(at_the_quotes).then(quote_rule).otherwise(tick_rule)
 
+        intensity = (
+            [
+                volume.log1p().alias("f_log_volume"),
+                pl.col(C.N_TRADES).log1p().alias("f_log_trades"),
+                (volume / (pl.col(C.N_TRADES) + EPS)).log1p().alias("f_log_trade_size"),
+                # what the flow paid to cross, in bps: the effective spread of the bar
+                pl.when(traded)
+                .then((pl.col(C.VWAP) - prev_mid).abs() / prev_mid * 2.0 * BPS)
+                .otherwise(0.0)
+                .alias("f_eff_spread_bps"),
+            ]
+            if self.params.intensity
+            else []
+        )
         out = frame.with_columns(
             quote_rule.alias("f_trade_sign"),
             tick_rule.alias("f_trade_sign_tick"),
@@ -112,14 +132,7 @@ class TradeFlow(FeatureSet):
             # the signed volume the aggregates are built from: nulls only at the first bar
             # of a session, where there is no prevailing quote
             (quote_rule * volume).alias(SIGNED),
-            volume.log1p().alias("f_log_volume"),
-            pl.col(C.N_TRADES).log1p().alias("f_log_trades"),
-            (volume / (pl.col(C.N_TRADES) + EPS)).log1p().alias("f_log_trade_size"),
-            # what the flow paid to cross, in bps: the effective spread of the bar
-            pl.when(traded)
-            .then((pl.col(C.VWAP) - prev_mid).abs() / prev_mid * 2.0 * BPS)
-            .otherwise(0.0)
-            .alias("f_eff_spread_bps"),
+            *intensity,
         )
 
         longest = max(self.params.windows)
@@ -128,18 +141,21 @@ class TradeFlow(FeatureSet):
                 self._imbalance(window, group).alias(f"f_trade_imbalance_{window}")
                 for window in self.params.windows
             ),
-            # the flow's size, not only its direction, scaled by the volume normally seen
-            # over the same window so it compares across names and across the day
-            (
-                pl.col(SIGNED).rolling_sum(longest, min_samples=1).over(group)
-                / (volume.rolling_mean(longest, min_samples=1).over(group) * longest + EPS)
-            ).alias("f_signed_volume_norm"),
-            # min_samples=1 makes this the trailing mean so far rather than null for the
-            # first half hour of every session
-            (
-                volume.log1p() - volume.log1p().rolling_mean(longest, min_samples=1).over(group)
-            ).alias("f_volume_surprise"),
         ]
+        if self.params.intensity:
+            features += [
+                # the flow's size, not only its direction, scaled by the volume normally
+                # seen over the same window so it compares across names and across the day
+                (
+                    pl.col(SIGNED).rolling_sum(longest, min_samples=1).over(group)
+                    / (volume.rolling_mean(longest, min_samples=1).over(group) * longest + EPS)
+                ).alias("f_signed_volume_norm"),
+                # min_samples=1 makes this the trailing mean so far rather than null for the
+                # first half hour of every session
+                (
+                    volume.log1p() - volume.log1p().rolling_mean(longest, min_samples=1).over(group)
+                ).alias("f_volume_surprise"),
+            ]
         if self.params.since_open:
             signed = pl.col(SIGNED).fill_null(0.0).cum_sum().over(group)
             features += [

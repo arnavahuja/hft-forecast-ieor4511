@@ -156,3 +156,19 @@ def test_it_says_so_when_the_trade_bars_were_not_joined():
     frame = _frame([{"mid": 100.0}]).drop(C.VWAP)
     with pytest.raises(ConfigError, match="trade flow"):
         _set().compute(frame)
+
+
+def test_the_intensity_columns_can_be_turned_off():
+    frame = _frame([{"mid": 100.0}, {"mid": 100.0, "vwap": 100.01}])
+    off = {c for c in _set(intensity=False).compute(frame).columns if c.startswith("f_")}
+    on = {c for c in _set(intensity=True).compute(frame).columns if c.startswith("f_")}
+    assert on - off == {
+        "f_log_volume",
+        "f_log_trades",
+        "f_log_trade_size",
+        "f_eff_spread_bps",
+        "f_signed_volume_norm",
+        "f_volume_surprise",
+    }
+    # the direction rules and the imbalances are not part of that group
+    assert "f_trade_sign" in off and "f_trade_imbalance_2" in off
