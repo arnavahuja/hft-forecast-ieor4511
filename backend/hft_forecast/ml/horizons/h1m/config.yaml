@@ -21,12 +21,21 @@ manifest: sp3_2024_01_5s           # must match --manifest in pull-taq
 features:
   - name: basic
     params:
-      vol_windows: [12, 60]   # 1 and 5 minutes on this grid
+      # every lookback here used to be shorter than the 60 s horizon, which is the first
+      # thing the sponsor called out; 12 bars is the horizon itself and 360 is half an hour
+      return_lags: [1, 12, 60, 180, 360]
+      vol_windows: [12, 60, 180]   # 1, 5 and 15 minutes on this grid
   - name: ofi            # Cont, Kukanov and Stoikov (2014); level 1 only
     params:
-      windows: [1, 6, 12]     # 5 s, 30 s and 1 min of order flow
+      windows: [1, 12, 60, 360]    # 5 s, 1 min, 5 min and 30 min of order flow
       depth_window: 60
+      since_open: true             # the expanding window: no warmup, unlike the 30 min one
   - name: quote_dynamics
+    params:
+      mean_windows: [60, 360]      # 5 min and 30 min averages of imbalance and spread
+  - name: trade_flow     # Lee and Ready (1991), Ellis, Michaely and O'Hara (2000)
+    params:
+      windows: [12, 60, 360]
   - name: session_context
     params:
       long_bars: 360          # 30 min on this grid, the longest lookback in the project

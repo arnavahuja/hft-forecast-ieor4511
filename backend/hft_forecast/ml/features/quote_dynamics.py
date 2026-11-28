@@ -16,7 +16,7 @@ and on any imported level-1 file.
 
 from __future__ import annotations
 
-from typing import ClassVar, Final
+from typing import Annotated, ClassVar, Final
 
 import polars as pl
 from pydantic import Field
@@ -40,6 +40,10 @@ class QuoteDynamicsParams(PluginParams):
 
     delta_bars: int = Field(
         DEFAULT_DELTA_BARS, ge=1, description="Bars back the differences are taken over"
+    )
+    mean_windows: list[Annotated[int, Field(ge=2)]] = Field(
+        default_factory=list,
+        description="Bars to average the imbalance and the spread over; one pair per window",
     )
 
 
@@ -67,7 +71,18 @@ class QuoteDynamics(FeatureSet):
         prev_ask_size = ask_size.shift(lag).over(group)
         imbalance = (bid_size - ask_size) / (bid_size + ask_size + EPS)
         notional = pl.col(C.BID) * bid_size + pl.col(C.ASK) * ask_size
+        # the single-bar imbalance is mostly queue noise at 5 s; its average over a long
+        # window is a different, slower signal, and the horizon is 12 bars away
+        means = [
+            expression.rolling_mean(window, min_samples=1).over(group).alias(name.format(window))
+            for window in self.params.mean_windows
+            for expression, name in (
+                (imbalance, "f_imbalance_mean_{}"),
+                (pl.col(C.SPREAD_BPS), "f_spread_mean_bps_{}"),
+            )
+        ]
         return frame.with_columns(
+            *means,
             (pl.col(C.SPREAD_BPS) - pl.col(C.SPREAD_BPS).shift(lag).over(group)).alias(
                 "f_spread_change_bps"
             ),

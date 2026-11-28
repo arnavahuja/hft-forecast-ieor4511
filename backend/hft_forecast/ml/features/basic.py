@@ -31,6 +31,10 @@ class BasicParams(PluginParams):
     a coarse grid shrinks them rather than getting an all-null column.
     """
 
+    return_lags: list[Annotated[int, Field(ge=1)]] = Field(
+        default_factory=lambda: list(RETURN_LAGS),
+        description="Mid-return lags in bars; one feature per lag",
+    )
     vol_windows: list[Annotated[int, Field(ge=MIN_VOL_BARS)]] = Field(
         default_factory=lambda: list(VOL_WINDOWS),
         description="Realized-volatility windows in bars; each must fit inside a session",
@@ -67,7 +71,7 @@ class Basic(FeatureSet):
         features = [
             *(
                 (log_mid - log_mid.shift(lag).over(group)).alias(f"f_logret_{lag}")
-                for lag in RETURN_LAGS
+                for lag in self.params.return_lags
             ),
             pl.col(C.SPREAD_BPS).alias("f_spread_bps"),
             ((pl.col(C.BID_SIZE) - pl.col(C.ASK_SIZE)) / (size_sum + EPS)).alias("f_imbalance"),

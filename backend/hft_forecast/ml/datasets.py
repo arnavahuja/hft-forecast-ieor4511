@@ -38,6 +38,11 @@ log = structlog.get_logger(__name__)
 FEATURES_DIR: Final = "features"
 DATASET_META: Final = "dataset.json"
 
+TRADE_DATASET: Final = "taq_trade_bars"
+TRADE_COLUMNS: Final = (C.VOLUME, C.N_TRADES, C.VWAP)
+"""Columns the trade bars contribute. The trade OHLC is dropped: it collides with the quote
+bars' own OHLC, and the vwap is the price a bar's trades actually happened at."""
+
 
 def load_bars(manifest: Manifest, instrument: str, dataset: str = "taq_nbbo_bars") -> pl.LazyFrame:
     """Scan one instrument's partitions of a manifest, each sliced to the month it declares.
@@ -110,6 +115,37 @@ def fetch_bars(config: ExperimentConfig, data: DataService, instrument: str) -> 
     return frame.sort(C.TIMESTAMP)
 
 
+def with_trade_bars(
+    config: ExperimentConfig, data: DataService, instrument: str, frame: pl.DataFrame
+) -> pl.DataFrame:
+    """Left-join the trade bars of the same manifest onto one instrument's quote bars.
+
+    A left join because the quote bars are the grid: a 5 s bar with no trade in it is a real
+    bar, and it gets zero volume and a null vwap rather than disappearing. The trade
+    features read the zero as "no pressure", so a thin name keeps its rows.
+
+    Raises:
+        ConfigError: If the run has no manifest; the trade bars are only reachable through
+            one.
+        DataError: If the manifest holds no trade bars for that instrument.
+    """
+    if not config.manifest:
+        raise ConfigError("trade features need a manifest; the cache path pulls quotes only")
+    manifest = Manifest.load(data.paths.manifests_dir, config.manifest)
+    window = pl.col(C.TIMESTAMP).dt.date().is_between(config.data.start, config.data.end)
+    trades = (
+        load_bars(manifest, instrument, TRADE_DATASET)
+        .filter(window)
+        .select(C.TIMESTAMP, *TRADE_COLUMNS)
+        .collect()
+    )
+    joined = frame.join(trades, on=C.TIMESTAMP, how="left")
+    return joined.with_columns(
+        pl.col(C.VOLUME).fill_null(0.0).cast(pl.Float64),
+        pl.col(C.N_TRADES).fill_null(0).cast(pl.Float64),
+    )
+
+
 def _check_bars(data: MarketData, horizon: HorizonSpec) -> None:
     """The two things a dataset has to agree with before labels mean anything.
 
@@ -146,10 +182,14 @@ def build_dataset(config: ExperimentConfig, data: DataService) -> Path:
         shutil.rmtree(directory)
     directory.mkdir(parents=True)
     sets = [FEATURE_SETS.get(ref.name).create(ref.params) for ref in config.features]
+    needs_trades = any(c in TRADE_COLUMNS for s in sets for c in s.requires)
     calendar = TradingCalendar()
     total = 0
     for instrument in config.data.instruments:
-        frame = with_session_columns(fetch_bars(config, data, instrument), calendar)
+        frame = fetch_bars(config, data, instrument)
+        if needs_trades:
+            frame = with_trade_bars(config, data, instrument, frame)
+        frame = with_session_columns(frame, calendar)
         for feature_set in sets:
             require_columns(frame, feature_set.requires, f"feature set '{feature_set}'")
             frame = feature_set.compute(frame)
@@ -192,10 +232,11 @@ def _labelled(frame: pl.DataFrame, config: ExperimentConfig) -> pl.DataFrame:
     return labelled.with_columns(snapshot_mid)
 
 
-# The 10-bar return and the 1 min order flow: the two the market factor is worth having for.
+# A short return, the 1 min return and the 1 min order flow: the ones the market factor is
+# worth having for. Groups tune the `basic` lags differently, so both returns are listed.
 # Columns a feature set does not produce are skipped, so this stays valid if a group retunes
 # the `basic` lags or the `ofi` windows.
-CROSS_SOURCES: Final = ("f_logret_10", "f_ofi_12")
+CROSS_SOURCES: Final = ("f_logret_10", "f_logret_12", "f_ofi_12")
 
 
 def add_cross_sectional(directory: Path) -> None:

@@ -95,6 +95,10 @@ class OfiParams(PluginParams):
         ge=1,
         description="Bars of trailing average depth the imbalance is divided by",
     )
+    since_open: bool = Field(
+        default=False,
+        description="Also sum the imbalance from the session open (an expanding window)",
+    )
 
 
 @register_feature_set(name="ofi", version="1.0.0")
@@ -124,6 +128,13 @@ class Ofi(FeatureSet):
             (pl.col(OFI).rolling_sum(window).over(group) / scale).alias(f"f_ofi_{window}")
             for window in self.params.windows
         ]
+        if self.params.since_open:
+            # an expanding window costs no warmup rows, which is why it is worth having
+            # beside a long rolling one: a 30 min rolling sum nulls the first 30 min of
+            # every session, this one is defined from the second bar
+            features.append(
+                (pl.col(OFI).fill_null(0.0).cum_sum().over(group) / scale).alias("f_ofi_since_open")
+            )
         return out.with_columns(*features, pl.col(DEPTH).log1p().alias("f_log_depth")).drop(
             OFI, DEPTH
         )
