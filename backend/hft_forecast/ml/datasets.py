@@ -196,6 +196,9 @@ def build_dataset(config: ExperimentConfig, data: DataService) -> Path:
         frame = _labelled(frame, config)
         report = label_report(frame)
         frame = drop_reason_columns(frame)
+        # float32 on disk, so neither the frame a run loads nor the matrix built from it is
+        # ever float64: to_numpy() on float64 columns built a 10 GB array before the cast
+        frame = frame.with_columns(pl.col(feature_columns(frame)).cast(pl.Float32))
         total += frame.height
         if total > config.max_rows_in_memory:
             raise ConfigError(
@@ -298,7 +301,7 @@ def design_matrix(frame: pl.DataFrame) -> tuple[FloatArray, list[str]]:
     A model that genuinely needs float64 casts inside its own ``fit``.
     """
     columns = feature_columns(frame)
-    matrix: FloatArray = frame.select(columns).to_numpy().astype(np.float32)
+    matrix: FloatArray = frame.select(columns).to_numpy().astype(np.float32, copy=False)
     return matrix, columns
 
 
