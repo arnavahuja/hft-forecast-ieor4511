@@ -67,6 +67,9 @@ src = ["backend", "tests"]
 # The cn_l2 study is a notebook plus the one-shot scripts that drove it on a rented GPU, kept
 # so the result can be reproduced rather than imported. Nothing in the package imports it.
 extend-exclude = ["backend/hft_forecast/ml/horizons/*/cn_l2"]
+# pre-commit names the staged files, and ruff skips an exclude only for a named file without
+# this, so editing a study script would still fail the hook.
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "PL", "D"]
