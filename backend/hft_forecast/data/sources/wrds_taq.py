@@ -73,6 +73,9 @@ class NbboColumns:
 _TAQM_2024: Final = NbboColumns("best_bid", "best_bidsiz", "best_ask", "best_asksiz", "qu_cond")
 
 NBBO_COLUMNS: Final[dict[int, NbboColumns]] = {
+    # verified 2026-11-29 on taqm_2023.nbbom_20230703: the same five column names, and the
+    # qu_cond vocabulary for AAPL that day was R 99.99% with 33 L and 29 Y out of 658,209
+    2023: _TAQM_2024,
     # verified 2026-10-19 on taqm_2024.nbbom_20240702; qu_cond vocabulary there was
     # R 99.81%, Y 0.19%, then L, O, C, N and a handful of nulls
     2024: _TAQM_2024,

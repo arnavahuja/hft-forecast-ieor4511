@@ -78,6 +78,14 @@ class ExperimentConfig(BaseModel):
     model: PluginRef = PluginRef(name="logit_ridge")
     seed: int = DEFAULT_SEED
     max_rows_in_memory: int = Field(DEFAULT_MAX_ROWS, ge=1)
+    bar_stride: int = Field(
+        1,
+        ge=1,
+        description="Keep every n-th bar of each session when building the dataset. Features "
+        "are computed on the full grid first, so only the row count falls. A 60 s label on "
+        "5 s bars overlaps 12-fold, so a small stride costs little information and is what "
+        "makes a universe or a span fit in memory at all",
+    )
     tags: list[str] = Field(default_factory=list)
     notes: str = ""
 
@@ -101,6 +109,9 @@ class ExperimentConfig(BaseModel):
             # only when it is set, so adding this knob did not orphan every cache built
             # before it existed
             payload["label_price"] = self.label_price
+        if self.bar_stride > 1:
+            # same reason as label_price: only when set, so old caches keep their hash
+            payload["bar_stride"] = self.bar_stride
         payload["features"] = [f.model_dump(mode="json") for f in self.features]
         return _hash(payload)
 

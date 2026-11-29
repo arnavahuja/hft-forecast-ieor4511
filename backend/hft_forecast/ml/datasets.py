@@ -196,6 +196,10 @@ def build_dataset(config: ExperimentConfig, data: DataService) -> Path:
         frame = _labelled(frame, config)
         report = label_report(frame)
         frame = drop_reason_columns(frame)
+        if config.bar_stride > 1:
+            # after the features, never before: a rolling window must see every bar
+            position = pl.int_range(pl.len()).over(SESSION_ID)
+            frame = frame.filter(position % config.bar_stride == 0)
         # float32 on disk, so neither the frame a run loads nor the matrix built from it is
         # ever float64: to_numpy() on float64 columns built a 10 GB array before the cast
         frame = frame.with_columns(pl.col(feature_columns(frame)).cast(pl.Float32))

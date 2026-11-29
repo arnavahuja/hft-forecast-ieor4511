@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import pytest
+from polars.testing import assert_series_equal
 
 from hft_forecast.core import columns as C
 from hft_forecast.core.errors import ConfigError
@@ -24,6 +25,7 @@ from hft_forecast.ml.datasets import (
     usable_rows,
     windowed,
 )
+from hft_forecast.ml.features.registry import feature_columns
 
 
 def test_session_columns_come_from_the_calendar(quote_bars):
@@ -286,3 +288,34 @@ def test_the_design_matrix_is_float32():
     assert matrix.dtype == np.float32
     assert columns == ["f_a", "f_b"]
     assert np.isnan(matrix[1, 1])
+
+
+def test_bar_stride_thins_the_built_dataset(data_service, experiment):
+    """A stride keeps every n-th bar of each session, with the full-grid features intact."""
+    full = load_dataset(build_dataset(experiment, data_service))
+    strided = load_dataset(
+        build_dataset(experiment.model_copy(update={"bar_stride": 4}), data_service)
+    )
+    assert 0 < strided.height < full.height
+    # every strided row is a row of the full build, feature values unchanged
+    keys = [C.INSTRUMENT, C.TIMESTAMP]
+    shared = strided.join(full, on=keys, how="inner", suffix="_full")
+    assert shared.height == strided.height
+    for column in feature_columns(strided):
+        if f"{column}_full" in shared.columns:
+            assert_series_equal(
+                shared.get_column(column), shared.get_column(f"{column}_full"), check_names=False
+            )
+    # the first bar of a session survives, so the stride is aligned per session not globally
+    counts = strided.group_by(SESSION_ID).len().get_column("len")
+    assert counts.min() > 0
+
+
+def test_bar_stride_changes_the_dataset_hash(experiment):
+    """Two configs that thin differently must not share a feature cache."""
+    assert experiment.bar_stride == 1
+    strided = experiment.model_copy(update={"bar_stride": 4})
+    assert experiment.dataset_hash() != strided.dataset_hash()
+    # leaving it at the default keeps the hash every cache already on disk was built under
+    unchanged = experiment.model_copy(update={"bar_stride": 1})
+    assert experiment.dataset_hash() == unchanged.dataset_hash()
