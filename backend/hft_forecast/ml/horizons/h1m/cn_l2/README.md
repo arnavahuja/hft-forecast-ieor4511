@@ -249,6 +249,52 @@ and order book data (queue position) would be needed to price the passive leg pr
 saves about 1 to 2.5 bps of the parent order against TWAP, every month, on stocks the model
 never saw, and with the retrained model. That is the clearest economic use of this 60 s signal.
 
+## Longer lookbacks (Mr. Shi's feedback, Nov 27)
+
+The 27 features look back at most 5 minutes (2 minutes for returns), short against a 60 s
+horizon. `CN_LONG_LOOKBACKS=1` adds 13 day-level features (off by default, so the results
+above are unchanged): VWAP returns over 5, 15 and 30 min and since the open, volatility over
+15 and 30 min, signed volume imbalance over 15 and 30 min and since the open, a 30 min
+trade-count imbalance, and the position in the day's running high-low range with the
+distance from the high and the low. These windows run over the whole day in trading time
+(the lunch break is skipped) instead of restarting each session segment; a return over a
+window longer than the day so far falls back to the return since the open, so the open has
+no nulls. They are covered by the notebook's lookahead scramble test.
+
+**Linear check** (`oos/lookback_check.py`, `results/lookbacks/`): least squares on January
+to April, same rows for both sets.
+
+| | May IC | June IC |
+|---|---|---|
+| 27 notebook features | 0.0621 | 0.0732 |
+| 27 + 13 long lookbacks | 0.0642 | 0.0757 |
+| Gain per session, mean (t) | +0.0022 (2.2) | +0.0028 (2.7) |
+| Sessions where it helps | 79% | 75% |
+
+The gain is small but consistent. Single features carry it: the 15 and 30 min returns add
+the most, and on their own the 5, 15 and 30 min returns have negative IC (-0.03 to -0.05,
+reversal). Return since the open, the strongest new feature in the US 1 min study (IC
+-0.099), is weak here (-0.01 to -0.015): A-shares at this horizon do not give back the
+day's move the way US large caps do.
+
+**Sequence models** (one GPU run, `vm/run_long_lookbacks.env`, `results_long_lookbacks/`):
+same data, splits and training schedule as the main run, 40 features instead of 27.
+
+| May validation, seed ensemble IC | 27 features | 40 features |
+|---|---|---|
+| GRU | 0.0983 | 0.1006 |
+| LSTM | 0.1002 | 0.0962 |
+| TCN | 0.0931 | 0.0963 |
+| Best ensemble (selected on May) | 0.1008 (LSTM) | 0.1008 (GRU) |
+| June locked test, selected ensemble | 0.1025 (t 25.2) | 0.1034 (t 24.4) |
+
+The networks gain little: GRU and TCN improve by 0.002 to 0.003, LSTM loses 0.004, and the
+best model is unchanged on May and 0.001 better on June (a second look at June, chosen on
+May only). The networks already see 5 minutes of history through their input window, so
+the longer features mostly repeat what they can learn. On China the longer lookbacks are a
+small, consistent linear gain and no real gain for the sequence models; they stay off by
+default.
+
 ## Trade direction: how much is lost when the side is inferred
 
 Mr. Shi suggested buyer- versus seller-initiated trade features (Lee and Ready 1991; Ellis,
@@ -341,14 +387,16 @@ feature and linear rows (`results/label_diagnostic.csv`).
   lookahead scramble test, label recomputation), trains, evaluates and runs the June test.
 - `results/`: validation and test metrics, per-stock and daily tables, training histories,
   bar coverage per stock-day, run configuration.
+- `results_long_lookbacks/`: the run with the 13 long lookback features (`CN_LONG_LOOKBACKS=1`), plus its June test.
 - `results_h2_jul_dec/`: the same tables for the July to December replication, plus its December test.
 - `results_trailing_label/`: the same tables for the first (bounce-affected) label.
+- `oos/lookback_check.py`: linear check of the long lookback features (writes `results/lookbacks/`).
 - `oos/trade_side_study.py`: true versus inferred trade side (tick rule, bar tick rule, BVC), accuracy and linear IC (writes `results/trade_side/`; needs the raw tick files).
 - `backtest_execution.py`: the steered schedule and passive order backtests (writes `results/execution/`).
 - `backtest_costs.py`: the cost-aware backtest above (reads the notebook's per-window predictions and the bar cache; writes `results/backtest_*`).
 - `oos/`: the July to December out-of-sample scripts, the label diagnostic and linear baseline, the all-horizon evaluation and the permutation feature importance (they load the notebook's code and the saved checkpoints; set `L2_RAW_DIR` and `RESULTS_DIR`).
 - `vm/`: scripts to run the notebook headless on a GCP GPU VM (`launch_cn.sh` creates the VM,
-  copies the notebook, runs it with papermill, uploads results and powers the VM off).
+  copies the notebook, runs it with papermill, uploads results and powers the VM off; `RUN_ENV=vm/run_long_lookbacks.env` picks the long lookback run).
 
 Raw tick files, the bar cache, per-window predictions and checkpoints are not committed.
 
