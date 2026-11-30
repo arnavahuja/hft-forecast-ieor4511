@@ -249,6 +249,51 @@ and order book data (queue position) would be needed to price the passive leg pr
 saves about 1 to 2.5 bps of the parent order against TWAP, every month, on stocks the model
 never saw, and with the retrained model. That is the clearest economic use of this 60 s signal.
 
+## Trade direction: how much is lost when the side is inferred
+
+Mr. Shi suggested buyer- versus seller-initiated trade features (Lee and Ready 1991; Ellis,
+Michaely and O'Hara 2000; Jurkatis 2022). US TAQ does not record who initiated a trade, so
+the US features have to infer it. These files do record it (Shanghai's `bsflag`, and the
+later order sequence number in Shenzhen), so China can measure what inference costs.
+The quote rule, Lee and Ready and EMO need the prevailing quote, which this feed does not
+have, so the classifiers tested are the quote-free ones:
+
+- **tick:** trade-level tick rule (sign of the change from the last different price, reset each day).
+- **bar tick:** a 5 s bar's whole volume signed by its VWAP against the previous bar's last
+  price, the coarse version a 5 s bar dataset allows.
+- **BVC:** bulk volume classification (Easley, Lopez de Prado and O'Hara 2012), buy share
+  Phi(r / sigma) per bar, with sigma the trailing 5 min std of 5 s changes.
+
+Each variant rebuilds the five order flow features from its own buy and sell volume with the
+notebook's code; everything else is unchanged. A linear model is fit on January to April and
+scored on May and June on identical rows (`oos/trade_side_study.py`, `results/trade_side/`).
+
+| Side used for order flow | Volume on the right side | Corr with true 5 s imbalance | Linear IC, May | Linear IC, June | Share of the order flow gain kept |
+|---|---|---|---|---|---|
+| True (reported) | 100% | 1.00 | 0.062 | 0.073 | 100% |
+| Tick rule, per trade | 91.6% | 0.69 | 0.045 | 0.062 | 46% / 56% |
+| BVC, per bar | 72.9% | 0.37 | 0.035 | 0.049 | 14% / 7% |
+| Tick rule, per 5 s bar | 59.2% | 0.25 | 0.031 | 0.046 | 0% / 0% |
+| No order flow features | | | 0.031 | 0.047 | 0% |
+
+The share kept is (variant IC minus no-flow IC) over (true IC minus no-flow IC). With the
+true side, order flow adds 0.031 (May) and 0.026 (June) of IC to the linear model.
+
+- The tick rule classifies 87% of Shanghai trades and 89% of Shenzhen trades correctly (by
+  count; 88% and 91% by volume), better for larger trades, and from 80% to 94% across stocks
+  (`results/trade_side/tick_rule_accuracy_by_*.csv`). That is in line with the published
+  accuracies, yet it keeps only about half of the order flow signal: the errors are not
+  random, they fall on the trades that carry the information.
+- Classifying whole 5 s bars keeps none of it. A bar-level sign is mostly the sign of the
+  bar's price change, which the return features already have; the inferred 1 min imbalances
+  even flip to negative IC (they read as short-term reversal instead of flow).
+- **For the US features:** `trade_flow` classifies 5 s bars against the previous bar's quote.
+  The quote rule is more accurate than the tick rule trade by trade, but the bar-level step
+  is where the signal went here. The US quote-rule feature's 0.62 correlation with the 5 s
+  return fits the same pattern. Classifying each print against the quote prevailing at it
+  (Lee and Ready or EMO on trade-level TAQ, or Jurkatis) is likely to be worth far more than
+  any bar-level version.
+
 ## Comparison with the team's US runs
 
 The team's US Colab runs (v4 and v5 notebooks) used an earlier version of this pipeline
@@ -298,6 +343,7 @@ feature and linear rows (`results/label_diagnostic.csv`).
   bar coverage per stock-day, run configuration.
 - `results_h2_jul_dec/`: the same tables for the July to December replication, plus its December test.
 - `results_trailing_label/`: the same tables for the first (bounce-affected) label.
+- `oos/trade_side_study.py`: true versus inferred trade side (tick rule, bar tick rule, BVC), accuracy and linear IC (writes `results/trade_side/`; needs the raw tick files).
 - `backtest_execution.py`: the steered schedule and passive order backtests (writes `results/execution/`).
 - `backtest_costs.py`: the cost-aware backtest above (reads the notebook's per-window predictions and the bar cache; writes `results/backtest_*`).
 - `oos/`: the July to December out-of-sample scripts, the label diagnostic and linear baseline, the all-horizon evaluation and the permutation feature importance (they load the notebook's code and the saved checkpoints; set `L2_RAW_DIR` and `RESULTS_DIR`).
