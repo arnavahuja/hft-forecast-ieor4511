@@ -2,6 +2,23 @@
 
 Owned by the h5m group.
 
+## Cost-aware trading research
+
+See [COST_AWARE.md](COST_AWARE.md) for the separate, offline fixed-forecast comparison.
+The [completed English report and results](research/cost_aware/README.md) reproduce the
+Ridge return head on 47 stocks and 84 H1 sessions, with all 13 cost rules reported.
+It evaluates direction-aware cost ranking, full-spread thresholds and current-spread
+liquidity filters with delayed fills, five overlapping sleeves and incremental net-order
+spread costs. Cash allocation, turnover, concentration and exposure are reported alongside PnL.
+
+## Fixed-score signal decay on a 5-second quote grid
+
+See [SIGNAL_DECAY.md](SIGNAL_DECAY.md) for the offline research entry point. It reuses
+the original minute features/OOS predictions, keeps every score fixed, and evaluates
+300-second midpoint returns at delays of 0, 5, 10, 15, 20, 30, 45, 60, 90 and 120 seconds.
+No training or WRDS access is performed by the analysis. True 5-second quote bars are required;
+`--demo` is explicitly synthetic validation only.
+
 ## Current baseline
 
 The checked-in configs use deterministic synthetic quotes so the complete pipeline can be

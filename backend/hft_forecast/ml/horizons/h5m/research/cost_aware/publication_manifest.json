@@ -1,0 +1,155 @@
+{
+  "prepared_date": "2026-11-30",
+  "original_study_date": "2026-11-13",
+  "repository": "arnavahuja/hft-forecast-ieor4511",
+  "local_branch": "codex/h5m-cost-aware-research",
+  "recommended_pr_base": "h5m",
+  "base_commit": "86733b869d8d47761067d13c7f0cd782e1129a19",
+  "verification": {
+    "related_unit_tests": "43 passed",
+    "ruff": "passed for new and changed Python files",
+    "mypy": "passed for five research source files with follow-imports=silent",
+    "import_contracts": "6 kept, 0 broken",
+    "portable_forecast_reproduction": "1,397,592 rows exactly equal; identical Parquet SHA-256",
+    "portable_legacy_crosscheck": "all original metric/profile cells agree within 1e-12",
+    "signal_decay_numerical_logic": "AST unchanged after excluding English report writer",
+    "cost_replay_implementation": "original SHA-256 unchanged"
+  },
+  "file_hashes": [
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/README.md",
+      "sha256": "e8a11fbca97cce423d811db7161d82b458641b4b421d738c366c2c9066cea255",
+      "bytes": 5410
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/COST_AWARE.md",
+      "sha256": "c7898dfaf2e6c094b8c0790ad196ec3645049b61d2583dde900043775dd3bd45",
+      "bytes": 5045
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/SIGNAL_DECAY.md",
+      "sha256": "38fcf50fc446a6b93763db851bb932866908165a899ab8a77e9793a2eb0a08fd",
+      "bytes": 9206
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/cost_aware.py",
+      "sha256": "8a24ebfd0fa51403303dd1d5ffe6027a951ef7844f5be5a74977f30f35531498",
+      "bytes": 20082
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/signal_decay.py",
+      "sha256": "cbd215ca82eb185f9dae3c109c9f29a65261e7726d546bce429772d4e8c09076",
+      "bytes": 36349
+    },
+    {
+      "path": "tests/unit/ml/test_h5m_cost_aware.py",
+      "sha256": "c52ca2dfaf1650bdea661c46161b0fc0b00d3969e296799c7a8def2c6f454cb6",
+      "bytes": 7602
+    },
+    {
+      "path": "tests/unit/ml/test_h5m_signal_decay.py",
+      "sha256": "bb4d7f83e2e060b03a66178a9d51e88c7ee652b9eb4f279105e5d3869452bf5e",
+      "bytes": 12190
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/PROTOCOL.md",
+      "sha256": "f14eda1dfd9d19e1453826a7a877c948a13323744e5f9a6921bf8b521993fbcd",
+      "bytes": 4621
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/README.md",
+      "sha256": "6d41bd982747150b08383b28cc801a6d6a9cd2aaa2a5fe08a909dea45dc708e8",
+      "bytes": 16958
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/analysis_manifest.json",
+      "sha256": "5e1a1c7c0aae78b1cbfa849666444f1533452d1dfe73d1aa4996320a59a19175",
+      "bytes": 9701
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/cost_aware_comparison.pdf",
+      "sha256": "d81a3b0f4abd430fbc7de2515419c65d82eb4b75be175f3cafc0a6dbeb3fa28d",
+      "bytes": 26895
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/cost_aware_comparison.png",
+      "sha256": "901838454322aeb5c51deaf8bdb298156e6ad1585d653beb5b65edfae2107aba",
+      "bytes": 148044
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/daily_portfolio.csv",
+      "sha256": "7f16628531ea48ec3d864dbf16712e27bcaa639d73baff48c247d8b992318ada",
+      "bytes": 229098
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/daily_vintages.csv",
+      "sha256": "e9287fef8f231ee7374a22c323bdc20330c4c50df27bdd2e306c38449d858137",
+      "bytes": 149073
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/five_minute_summary.csv",
+      "sha256": "12a8db8e5a3812daade4a906e2b49001f2ddf37f59a77a759289e38b70311977",
+      "bytes": 1956
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/forecast_cost_profile.csv",
+      "sha256": "043c8143b2b0d4ee637544bf765820e9013736bad4db42026721ba7e676f8161",
+      "bytes": 334
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/forecast_manifest.json",
+      "sha256": "ee6a85d73849aaaaf801c498e722b5f8739e71f18a5101bcb4a20c1c8b0ce3d6",
+      "bytes": 22273
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/legacy_metric_crosscheck.csv",
+      "sha256": "ba8dd6125585722a41d33a28bf43f566b82dd3f408f4725560e073458bc396aa",
+      "bytes": 1158
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/strategy_comparison.csv",
+      "sha256": "0a7a9f1d6ba63223d87e774c7164ac9b25d99be78001f3704451f65aced36c2a",
+      "bytes": 4546
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/strategy_summary.csv",
+      "sha256": "0b11c7a3813f4f3f226073eab23e16dad41311b3fae44473c298e282b4a2d247",
+      "bytes": 15971
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/threshold_validation.pdf",
+      "sha256": "cae94fc6ce0a9219d210c58669fc42547a5c3f5405158a1fe4feb6f321f00d9a",
+      "bytes": 22478
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/results/threshold_validation.png",
+      "sha256": "83ce3c2010209b883dd336b6f0191c6a5f432165354b7517833c908e81993893",
+      "bytes": 218249
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/scripts/legacy_crosscheck.py",
+      "sha256": "e0eb9bac7b68e5f8c16c3832509a73fe59344b859fcac8b0feb2241557b20f17",
+      "bytes": 3015
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/scripts/plot_results.py",
+      "sha256": "eb9a7129b5041709af6ad659dc59f79e714aecda5da13e3adcb04017dbdc1473",
+      "bytes": 5215
+    },
+    {
+      "path": "backend/hft_forecast/ml/horizons/h5m/research/cost_aware/scripts/reproduce_forecasts.py",
+      "sha256": "fc0ab7800ed1383fbfc006987030d34f31ee4b243e7fe687a98146fec3ccce69",
+      "bytes": 7383
+    }
+  ],
+  "excluded_local_inputs": [
+    "WRDS credentials and session state",
+    "NBBO and trade bars",
+    "row-level forecasts",
+    "minute ledgers",
+    "local Chinese reports and Word deliverables",
+    "old ZIP bundles",
+    "virtual environments and data caches"
+  ],
+  "package_scope": "English aggregate research package; original run provenance is retained. Publication history is recorded by Git commits and the pull request."
+}

@@ -1,0 +1,312 @@
+{
+  "created_utc": "2026-11-13T07:31:38.875094+00:00",
+  "strategies": [
+    {
+      "name": "original",
+      "kind": "original",
+      "liquidity": 1.0,
+      "threshold": 1.0
+    },
+    {
+      "name": "cost_adjusted",
+      "kind": "adjusted",
+      "liquidity": 1.0,
+      "threshold": 1.0
+    },
+    {
+      "name": "covers_cost",
+      "kind": "positive",
+      "liquidity": 1.0,
+      "threshold": 1.0
+    },
+    {
+      "name": "spread_50pct",
+      "kind": "original",
+      "liquidity": 0.5,
+      "threshold": 1.0
+    },
+    {
+      "name": "spread_25pct",
+      "kind": "original",
+      "liquidity": 0.25,
+      "threshold": 1.0
+    },
+    {
+      "name": "threshold_0.5",
+      "kind": "threshold",
+      "liquidity": 1.0,
+      "threshold": 0.5
+    },
+    {
+      "name": "threshold_1",
+      "kind": "threshold",
+      "liquidity": 1.0,
+      "threshold": 1
+    },
+    {
+      "name": "threshold_1.5",
+      "kind": "threshold",
+      "liquidity": 1.0,
+      "threshold": 1.5
+    },
+    {
+      "name": "threshold_2",
+      "kind": "threshold",
+      "liquidity": 1.0,
+      "threshold": 2
+    },
+    {
+      "name": "incremental_0.5",
+      "kind": "incremental",
+      "liquidity": 1.0,
+      "threshold": 0.5
+    },
+    {
+      "name": "incremental_1",
+      "kind": "incremental",
+      "liquidity": 1.0,
+      "threshold": 1
+    },
+    {
+      "name": "incremental_1.5",
+      "kind": "incremental",
+      "liquidity": 1.0,
+      "threshold": 1.5
+    },
+    {
+      "name": "incremental_2",
+      "kind": "incremental",
+      "liquidity": 1.0,
+      "threshold": 2
+    }
+  ],
+  "predictions": "LOCAL_ONLY/forecasts/predictions.parquet",
+  "prediction_sha256": "6065016f5bcaaf7ad5a8eb98461aeefe8f92ee6e31049f7b5480145bce8debd2",
+  "implementation_sha256": "8a24ebfd0fa51403303dd1d5ffe6027a951ef7844f5be5a74977f30f35531498",
+  "date_count": 84,
+  "first_date": "2024-02-29",
+  "last_date": "2024-06-28",
+  "validation_dates": [
+    "2024-05-31",
+    "2024-06-03",
+    "2024-06-04",
+    "2024-06-05",
+    "2024-06-06",
+    "2024-06-07",
+    "2024-06-10",
+    "2024-06-11",
+    "2024-06-12",
+    "2024-06-13",
+    "2024-06-14",
+    "2024-06-17",
+    "2024-06-18",
+    "2024-06-20",
+    "2024-06-21",
+    "2024-06-24",
+    "2024-06-25",
+    "2024-06-26",
+    "2024-06-27",
+    "2024-06-28"
+  ],
+  "lag_minutes": 1,
+  "hold_minutes": 5,
+  "forecast_units": "expm1(predicted log return) times 10000, a point-prediction conversion",
+  "pnl_units": "bps per day of fixed reference capital; exact fixed-share simple PnL",
+  "costs": "Observed bid/ask on incremental net trades; no commission, impact or borrowing",
+  "bootstrap": {
+    "draws": 2000,
+    "block_days": 5,
+    "seed": 42
+  },
+  "source_files": [
+    {
+      "path": "LOCAL_ONLY/quotes/AAPL.parquet",
+      "sha256": "06d064ad39fed87f2c25c9773094dde007331542a77aea77ff960c861d469c13"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/ABBV.parquet",
+      "sha256": "2ab2f7e3bf86c56898665ff9bc05c096f25f64a15a9b9e21bf1df235772a9550"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/ABT.parquet",
+      "sha256": "01aca302419c737eb28dc9b2910714d8384307d42c8dcb9881421f8e3849d982"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/ACN.parquet",
+      "sha256": "85299187e6c05332abb9173757c23f060bcb58340710ae7d819009c926a15691"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/ADBE.parquet",
+      "sha256": "ba5357f14297eacd1148df91b643d30b081b6db6d742a7a5bcf956f90de7f327"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/AMD.parquet",
+      "sha256": "cf25dddb8042fb296baa72adb3608737d5a9b46698bd6f4c7ff2735dfe1389e4"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/AMGN.parquet",
+      "sha256": "e5a42840909d288d16b35298efab1f04469099c38510a7b3c28ac374a4759a88"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/AMZN.parquet",
+      "sha256": "34951d38753328aadb1785fc4cc11ef3c51eaee0044b0a3ef1ab0be995918a4c"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/AVGO.parquet",
+      "sha256": "7626f18ba991e4512b8c830e0b34208a40ddac49b5013a3ca248ea04ff599c4d"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/BAC.parquet",
+      "sha256": "54ee8127f635412d6d01586dac79830445f1f09add4cadfd59722d2290ae9688"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/COST.parquet",
+      "sha256": "d7451aaa778b033802f0df554a79a2a37e8ac0d0d36cc60ff8cacf540b79ce6a"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/CRM.parquet",
+      "sha256": "dbd849e94b08d1708d17ab326530fb926bffc70ded8aff31fa3510dc4829cc9d"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/CSCO.parquet",
+      "sha256": "4d4d70442a2c94d4c79d6756d00e48d4bc4ba30f59234317bdf9a3f397ee86dd"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/CVX.parquet",
+      "sha256": "aeb7f09765f608942541a7f7873573ffc91cd9a8d41769aa35d1deeeddb49ba7"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/DHR.parquet",
+      "sha256": "4ecd111ff991fc05c8f935fe5f8ed7f4e80cf2e2c909041c52b3bc28a8c55892"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/DIS.parquet",
+      "sha256": "5348c5009b068a4397490d7a7ce2c01d384bf487c38318c88d0938d74e0bd29a"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/GOOG.parquet",
+      "sha256": "3bb04c8068b103e1301a45553e323e8773645a0779d3da960a1d93d84c876cdc"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/HD.parquet",
+      "sha256": "5f5b58e71985da8ad2d78a9a5c5e96b18a525e63d704f1838f78a467991fc126"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/INTC.parquet",
+      "sha256": "f19bdca1908fdd0ef7adbc1c2f540576e2589bd8d9ad51de710d1bc798a163e3"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/INTU.parquet",
+      "sha256": "d4db6e2d422c5334bc8a13b495cfaab66bd33717e6118024bb891581c560ef62"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/JNJ.parquet",
+      "sha256": "ce7aeb92e90531955f8b5215070849a4b45c1002dfd90251a3068e1be431bbd2"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/JPM.parquet",
+      "sha256": "bd0e6581e760d10f0e44837ef4d36845d97341d1037bf0cd2f593f2a64dd2835"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/KO.parquet",
+      "sha256": "3a53b865bf7721d3e4bbb8945892257da0f7398aa49fd3bc9bb324c6691382df"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/LIN.parquet",
+      "sha256": "7f2b92dc5857d541098a9f7e0298606c1bbf44e711547bd829588ec2a9fd9496"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/LLY.parquet",
+      "sha256": "26f063b76849a7d2e2e346ab71a71eafa98200ed59fdb3cf8bf3e850d91de4df"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/MA.parquet",
+      "sha256": "3cad7e1f21d5f247aaf3f5cce496ff8c9b92d4b5a1863808887ef37f738d4bb6"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/MCD.parquet",
+      "sha256": "68b4491aea8ab46a9039446fc3d20148925bea8e390615782aa9f6293146b11f"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/META.parquet",
+      "sha256": "e0ab8167dc845b63be9b2aff2f86e14a3cb560300bc2433f97b85a0acefca984"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/MRK.parquet",
+      "sha256": "7b5e952cd174beaa34ab22fefa50021548d400128675b232fbdd09e13043ecc3"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/MS.parquet",
+      "sha256": "6de1d9633ad9542cc3451a6a1ef7c80be420d8c69d6d0eae5fcacb83dcb8afa1"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/MSFT.parquet",
+      "sha256": "9612e335439bb37029b6b9e0579c0b1967372dc5e8a4021fbf05e9a56eed7e84"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/NFLX.parquet",
+      "sha256": "5332d74dfce0425b978a4783e59ee427fe31fd54c3a0d6f85d4e7ec41f6034c5"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/NVDA.parquet",
+      "sha256": "ffda90bf48933d7442c5e6fa5e820d66d47ea77a1567c0835289b68c3bd1ea32"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/ORCL.parquet",
+      "sha256": "ea395bc2f3935f001a3ad9b58b82e799f9808ab6bf6149c6744573bd1e090796"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/PEP.parquet",
+      "sha256": "deee63e8a5252a2b7a859556a25fbb17299905767226be7bf115d052eadde3ec"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/PFE.parquet",
+      "sha256": "8bb65fd325bb4edae8e3d310bde5451aec4cbb12ae023f44a6b3d1239588f084"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/PG.parquet",
+      "sha256": "4b3adcf78ac08237edb8c8235c79a85e12da9045c2d94bc305c8444ed5d15f16"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/QCOM.parquet",
+      "sha256": "f2242a8ddbaff440ed89f1fba35d76600306cbe4116994879f0f1ce1575d1aa4"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/TMO.parquet",
+      "sha256": "cc4a2ca770726541ba6f4607dc0d09a50b57aeb42430010778c9ecef59bca987"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/TMUS.parquet",
+      "sha256": "b4684bed3fe1d6b0d1db99d0db9477803970283ae30d5009b24cacdd6efcf0da"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/TSLA.parquet",
+      "sha256": "4205d75dafeba1f2d6ed3de46cb06c586d03fbdaa66f7e22b9c3b573ab20ce32"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/UNH.parquet",
+      "sha256": "9c2020f27fd66471844201cbebb0c4d2a60fe0dbd8e7b43d2377cb15e24d36d7"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/V.parquet",
+      "sha256": "6e44eb2b50b204242bb8ff71750a077357e466322701fc853694d2804f154355"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/VZ.parquet",
+      "sha256": "3a5563adc0cefdbd624cf4013d2fdc182a36d0c3a06a4f0fc5f7c189a4e51e43"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/WFC.parquet",
+      "sha256": "c1b9c9a0a9a570c8bede7932ee86d9d789af03320f81845b9ffaffed7938b32d"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/WMT.parquet",
+      "sha256": "936cbe4aaa7f34aa2b470dca80ea6c8932aba08423cba0561116d1b3b71fa4ab"
+    },
+    {
+      "path": "LOCAL_ONLY/quotes/XOM.parquet",
+      "sha256": "fe7871505cbddd765089d6a1fbd83b14be7c1c1d62b04d2fba10652d4845b48b"
+    }
+  ],
+  "publication_note": "Aggregate research outputs only. Local source paths are replaced by placeholders; input hashes and original run metadata are retained. Quotes, row-level predictions and minute execution ledgers are not distributed."
+}
