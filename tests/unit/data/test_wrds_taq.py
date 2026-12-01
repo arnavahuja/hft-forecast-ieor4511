@@ -148,3 +148,32 @@ def test_raw_quotes_are_capped_and_uncacheable(fake, monkeypatch, tmp_path: Path
     assert len(data) > 1000
     with pytest.raises(DataError, match="capped"):
         src.fetch(_req("taq_nbbo_raw", day=NORMAL, end=date(2024, 7, 10), frequency=Frequency.S1))
+
+
+def test_signed_trade_sql_signs_against_the_quote_strictly_before_each_trade():
+    from hft_forecast.data.sources.wrds_taq import SIGN_METHODS, signed_trade_sql
+
+    sql = signed_trade_sql(NORMAL, 5, nbbo_columns(2024))
+    # quotes sort after trades at the same timestamp, so a trade never sees its own quote
+    assert "order by t, tn, kind, seq" in sql
+    assert "%(qopen)s" in sql and "%(conds)s" in sql and "tr_corr = '00'" in sql
+    for m in SIGN_METHODS:
+        assert f"{m}_buy_volume" in sql and f"{m}_sell_volume" in sql
+
+
+def test_signed_bars_are_labelled_at_the_bar_end_with_missing_sums_as_zero():
+    import pandas as pd
+
+    from hft_forecast.data.sources.wrds_taq import SIGNED_FIELDS, signed_to_canonical
+
+    open_s = 9 * 3600 + 30 * 60
+    rows = pd.DataFrame(
+        {"sym_root": ["AAA"], "bucket": [open_s // 5], "volume": [300], "n_trades": [3]}
+        | {f: [None] for f in SIGNED_FIELDS}
+        | {"lr_buy_volume": [200], "lr_sell_volume": [100]}
+    )
+    out = signed_to_canonical(rows, NORMAL, 5)
+    open_utc, _ = CAL.session_bounds(NORMAL)
+    bar_end = np.datetime64(open_utc, "us") + np.timedelta64(5, "s")
+    assert out[C.TIMESTAMP].dt.cast_time_unit("us").cast(int).item() == bar_end.astype(int)
+    assert out["lr_buy_volume"].item() == 200 and out["emo_buy_volume"].item() == 0.0

@@ -1,0 +1,7 @@
+features,n_features,ic_sep_dec,t,ic_09,ic_10,ic_11,ic_12
+A  Arnav's features (bar-level trade_flow),55,0.1472,96.4768,0.1327,0.1498,0.1497,0.1558
+B  without trade_flow,50,0.1477,96.4104,0.1329,0.1503,0.1505,0.1562
+C  trade-level in place of trade_flow (same 5 columns),55,0.1506,98.649,0.1355,0.152,0.1549,0.1594
+C2 trade-level Lee-Ready in place of trade_flow (3 columns),53,0.1493,96.455,0.1341,0.1513,0.1532,0.158
+C3 all trade-level columns in place of trade_flow,65,0.1508,98.5567,0.1357,0.1523,0.155,0.1597
+D  Arnav's features + all trade-level columns,70,0.1516,99.8289,0.1367,0.1529,0.1559,0.1602

@@ -1,0 +1,6 @@
+vs A,days,mean_daily_ic_gain,t,days_better
+B  without trade_flow,84,0.0005,7.9938,0.7857
+C  trade-level in place of trade_flow (same 5 columns),84,0.0034,14.1776,0.9405
+C2 trade-level Lee-Ready in place of trade_flow (3 columns),84,0.0021,11.675,0.9048
+C3 all trade-level columns in place of trade_flow,84,0.0036,14.8726,0.9524
+D  Arnav's features + all trade-level columns,84,0.0044,17.2662,0.9643

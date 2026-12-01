@@ -1,0 +1,21 @@
+feature,kind,ic_sep_dec,t
+f_trade_sign,bar-level (Arnav),0.0863,74.8584
+f_trade_sign_tick,bar-level (Arnav),0.046,50.6591
+f_trade_sign_emo,bar-level (Arnav),0.0499,56.3023
+f_trade_imbalance_12,bar-level (Arnav),0.0384,22.9035
+f_trade_imbalance_since_open,bar-level (Arnav),0.0016,1.5473
+f_tl_sign_lr,trade-level,0.0672,67.9954
+f_tl_imb_lr_12,trade-level,0.0418,26.4727
+f_tl_imb_lr_open,trade-level,0.0028,2.8554
+f_tl_sign_emo,trade-level,0.0469,53.6793
+f_tl_imb_emo_12,trade-level,0.0298,20.9256
+f_tl_imb_emo_open,trade-level,0.0004,0.4471
+f_tl_sign_tick,trade-level,0.0448,52.8124
+f_tl_imb_tick_12,trade-level,0.0264,18.8704
+f_tl_imb_tick_open,trade-level,-0.0,-0.0076
+f_tl_sign_quote,trade-level,0.0796,72.2048
+f_tl_imb_quote_12,trade-level,0.045,27.9785
+f_tl_imb_quote_open,trade-level,0.0027,2.6266
+f_tl_imb_lr_60,trade-level,0.0177,14.4735
+f_tl_imb_lr_360,trade-level,0.0055,5.0756
+f_tl_count_imb_lr_12,trade-level,0.0498,27.8815
