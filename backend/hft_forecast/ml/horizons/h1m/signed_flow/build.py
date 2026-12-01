@@ -6,7 +6,9 @@ bar-level trade_flow), then trade-level versions of the same trade_flow columns 
 signed bars, then the h1m labels (60 s forward log return on mid_twap). Rows are sampled
 every 30 s of the session to keep the evaluation in memory.
 
-Usage (from the repo root): python build.py OUT_DIR [N_PROCS]
+Usage (from the repo root): python build.py OUT_DIR [N_PROCS] [--split]
+
+--split also joins the flow split bars (venue, size, retail) and adds the flow_split set.
 """
 import sys
 from multiprocessing import Pool
@@ -61,11 +63,11 @@ def build(sym: str, out: Path, split: bool = False) -> str:
     q = load_bars(MANIFEST, sym).collect()
     t = load_bars(MANIFEST, sym, "taq_trade_bars").select(C.TIMESTAMP, C.VOLUME, C.N_TRADES, C.VWAP).collect()
     s = load_bars(MANIFEST, sym, "taq_signed_trade_bars").drop(C.INSTRUMENT, C.VOLUME, C.N_TRADES).collect()
-    f = q.join(t, on=C.TIMESTAMP, how="left").join(s, on=C.TIMESTAMP, how="left")
     if split:
         x = load_bars(MANIFEST, sym, "taq_flow_split_bars").drop(C.INSTRUMENT, C.VOLUME, C.N_TRADES).collect()
         assert len(x) == len(s)
         s = s.join(x, on=C.TIMESTAMP, how="left")
+    f = q.join(t, on=C.TIMESTAMP, how="left").join(s, on=C.TIMESTAMP, how="left")
     sig_cols = [c for c in s.columns if c != C.TIMESTAMP]
     f = f.with_columns(pl.col(C.VOLUME).fill_null(0.0), pl.col(C.N_TRADES).fill_null(0.0),
                        *[pl.col(c).fill_null(0.0) for c in sig_cols])

@@ -117,6 +117,46 @@ widest-spread third of the names the gain is three times as large and positive o
 of the 84 test days. Across the session it is flat until the last half hour. (The first 30
 minutes have no rows: the 360-bar features are not filled until 10:00.)
 
+### Who is trading: venue, size and retail
+
+`hftf data pull-taq ... --split` adds `taq_flow_split_bars`: the Lee-Ready buy and sell volume
+of each bar split by venue (off-exchange prints, TAQ exchange code `D`, against lit), by size
+(odd lots under 100 shares, blocks of 10,000 or more) and a retail estimate, the sub-penny
+rule of Boehmer, Jones, Zhang and Zhang (2021): an off-exchange print a fraction of a cent above
+a round cent is a retail buy that got price improvement, a fraction below is a retail sell.
+The `flow_split` feature set turns these into imbalances and shares over 1 and 5 minutes
+(retail, which is sparse, also over 30 minutes and since the open).
+
+Checks over all 50 names: in every bar off-exchange plus lit volume equals total volume and
+their buy volumes add up to the Lee-Ready buy volume; retail volume never exceeds
+off-exchange volume; the row count matches the signed bars exactly. Off-exchange prints are
+35% to 63% of volume (TSLA and AMD highest), the retail estimate 6% to 26%.
+
+| Features | IC Sep-Dec | Paired gain | t | Days better |
+|---|---|---|---|---|
+| E: D + flow split | 0.1518 | +0.0002 vs D | 5.8 | 79% |
+| EX: E + cross-stock (incl. market retail imbalance) | **0.1522** | +0.0002 vs DX | 3.5 | 69% |
+
+The split adds almost nothing on top of the trade-level columns, and what it adds is all in the
+wide-spread names (+0.0007, t 9.8, better on 90% of days; zero in the other two terciles).
+Feature by feature, the 1 minute imbalance:
+
+| Flow | IC on its own |
+|---|---|
+| lit prints | **0.048** |
+| odd lots | 0.047 |
+| all prints (Lee-Ready, for comparison) | 0.042 |
+| off-exchange prints | 0.018 |
+| retail (sub-penny) | 0.006 |
+| blocks | 0.000 |
+
+The buying that forecasts the next minute is on the lit exchanges and in odd lots, the small
+orders that algorithms slice into. Off-exchange flow forecasts much less, and the retail part
+of it almost nothing at this horizon; BJZZ found retail flow predicts returns over days and
+weeks, not seconds. Blocks carry no information about the next minute. So the lit and odd-lot
+imbalances are a slightly cleaner version of the overall imbalance, but the model already has
+most of it from `f_tl_*`.
+
 ## Is it worth anything to an execution desk?
 
 `execution.py` is the US version of `cn_l2/backtest_execution.py`. It trades on the linear
@@ -135,13 +175,14 @@ holds back up to K when it says the price is coming its way. October to December
 | A (Arnav's features) | 30 min | +0.29 | 5.8 | 78% | -0.08 |
 | D (A + trade-level) | 30 min | **+0.30** | 6.1 | 86% | -0.02 |
 | DX (D + cross-stock) | 30 min | +0.29 | 5.9 | 84% | -0.07 |
+| E (D + flow split) | 30 min | +0.31 | 6.2 | 81% | -0.07 |
 | A | session | +0.21 | 1.9 | 66% | -0.22 |
 | D | session | +0.21 | 1.8 | 63% | -0.08 |
 
 So the 60 s forecast saves about 0.3 bps per 30 minute parent order against TWAP, a fifth of
 the half spread, and the shuffled forecast saves nothing. The whole-session orders save less
-and less reliably. The trade-level features do not move this: a +0.004 IC gain is too small to
-show up in a schedule.
+and less reliably. The trade-level and flow split features do not move this: an IC gain of
++0.004 is too small to show up in a schedule.
 
 **2. Rest or cross, per child.** Resting at the near touch for 60 s and crossing late if not
 filled beats crossing now by 1.7 bps (strict fills: a print a full cent through the limit; 74%
@@ -161,10 +202,18 @@ From the repo root, with `WRDS_USERNAME` in `.env` and `~/.pgpass` made once
 (`python -c "import wrds; wrds.Connection()"`):
 
 ```bash
-PULL_ARGS=--signed bash backend/hft_forecast/ml/horizons/h1m/signed_flow/pull_parallel.sh
-python backend/hft_forecast/ml/horizons/h1m/signed_flow/build.py data/signed_flow_feat 5
-python backend/hft_forecast/ml/horizons/h1m/signed_flow/evaluate.py data/signed_flow_feat backend/hft_forecast/ml/horizons/h1m/signed_flow/results
+D=backend/hft_forecast/ml/horizons/h1m/signed_flow
+PULL_ARGS=--signed bash $D/pull_parallel.sh
+PULL_ARGS=--split bash $D/pull_parallel.sh
+python $D/build.py data/signed_flow_feat_split 5 --split
+python $D/evaluate.py data/signed_flow_feat_split data/signed_flow_eval
+python $D/execution.py data/signed_flow_eval/predictions.parquet data/signed_flow_eval A D DX E EX
 ```
+
+Without `--split` the build and evaluation skip the flow split and its sets (E, EX). The
+walk-forward runs go on a GPU VM: `CONFIGS=baseline,signed VM_NAME=hftf-us-a bash
+$D/vm/launch_us.sh` (it retries until a zone has an L4 or T4, uploads the results to
+`gs://hftf-capstone-1109-taq/runs/` and powers the VM off).
 
 The pull runs 5 workers with their own manifests and merges them into `sp_2024_5s`; quote and
 trade months already cached are read from disk. The 2024 pull (quotes, trades and signed

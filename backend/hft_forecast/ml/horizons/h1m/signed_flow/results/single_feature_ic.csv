@@ -19,5 +19,24 @@ f_tl_imb_quote_open,trade-level,0.0027,2.6266
 f_tl_imb_lr_60,trade-level,0.0177,14.4735
 f_tl_imb_lr_360,trade-level,0.0055,5.0756
 f_tl_count_imb_lr_12,trade-level,0.0498,27.8815
+f_seg_imb_offex_12,flow split,0.0176,16.4985
+f_seg_imb_offex_60,flow split,0.0083,8.4781
+f_seg_imb_lit_12,flow split,0.0484,30.2282
+f_seg_imb_lit_60,flow split,0.0191,13.5231
+f_seg_imb_oddlot_12,flow split,0.0468,29.0767
+f_seg_imb_oddlot_60,flow split,0.021,14.296
+f_seg_imb_block_12,flow split,-0.0003,-0.4003
+f_seg_imb_block_60,flow split,-0.0001,-0.1265
+f_seg_share_offex_12,flow split,-0.0001,-0.0505
+f_seg_share_offex_60,flow split,0.0018,1.3516
+f_retail_imb_12,flow split,0.0061,8.0221
+f_retail_share_12,flow split,-0.0019,-1.7841
+f_retail_imb_60,flow split,0.0024,2.4394
+f_retail_share_60,flow split,-0.0002,-0.1518
+f_retail_imb_360,flow split,0.0016,2.0878
+f_retail_share_360,flow split,0.0007,0.5403
+f_retail_imb_open,flow split,0.0005,0.5153
 f_mkt_tl_imb_lr_12,cross-stock,0.0261,10.114
+f_mkt_retail_imb_60,cross-stock,0.0032,1.1604
 f_rel_tl_imb_lr_12,cross-stock,0.0369,25.4747
+f_rel_retail_imb_60,cross-stock,0.0019,2.3753

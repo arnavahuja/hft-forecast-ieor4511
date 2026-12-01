@@ -7,3 +7,5 @@ C3,all trade-level columns in place of trade_flow,65,0.1508,98.5567,0.1357,0.152
 D,A + all trade-level columns,70,0.1516,99.8289,0.1367,0.1529,0.1559,0.1602
 AX,A + cross-stock,61,0.1477,93.3905,0.1324,0.1504,0.1503,0.1566
 DX,D + cross-stock (incl. market Lee-Ready imbalance),78,0.152,96.8394,0.1365,0.1534,0.1564,0.1609
+E,"D + flow split (venue, size, retail)",87,0.1518,99.8243,0.1368,0.1531,0.1563,0.1603
+EX,E + cross-stock (incl. market retail imbalance),97,0.1522,96.696,0.1365,0.1536,0.1569,0.1611
