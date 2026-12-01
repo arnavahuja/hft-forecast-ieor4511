@@ -34,6 +34,7 @@ DILATIONS: Final = (1, 2, 4, 8, 16)
 CLIP_SIGMA: Final = 15.0
 GRID_SECONDS: Final = 5.0
 CLOCK: Final = "f_seconds_since_open"
+CODE: Final = "f_instrument_code"  # the `instrument` feature set; kept local like CLOCK above
 
 
 class TorchSeqParams(PluginParams):
@@ -59,17 +60,33 @@ class TorchSeqParams(PluginParams):
     validation_fraction: float = Field(
         0.1, gt=0, lt=0.5, description="Tail of the training fold held out for early stopping"
     )
+    stock_embedding: int = Field(
+        0,
+        ge=0,
+        le=256,
+        description="Width of a learned per-instrument vector concatenated to the encoder "
+        "output; 0 disables it. Needs the `instrument` feature set in the config",
+    )
+    per_name_head: bool = Field(
+        False,
+        description="Give every instrument its own direction and magnitude weights instead of "
+        "one shared pair. Needs the `instrument` feature set in the config",
+    )
 
 
-def build_module(params: TorchSeqParams, n_features: int) -> Any:
+def build_module(params: TorchSeqParams, n_features: int, n_names: int = 1) -> Any:
     """The ``nn.Module``: one of the three encoders plus the direction and magnitude heads.
 
     Each encoder returns ``(n, lookback, hidden)`` so the heads can read the last step the
     same way, whichever encoder is in use.
 
+    ``n_names`` is how many instruments the stock embedding and the per-name heads are sized
+    for; it is 1 when both are off, which is the shared-head model the notebook used.
+
     Raises:
         ConfigError: If ``encoder`` is not one of :data:`ENCODERS`.
     """
+    import torch
     from torch import nn
 
     if params.encoder not in ENCODERS:
@@ -132,6 +149,25 @@ def build_module(params: TorchSeqParams, n_features: int) -> Any:
             out, _ = self.rnn(x)
             return out
 
+    class PerNameLinear(nn.Module):  # type: ignore[misc]
+        """A separate linear map per instrument, selected by a per-row index.
+
+        One weight bank rather than ``n_names`` ``nn.Linear`` modules, so a batch mixing
+        instruments is still a single batched matmul.
+        """
+
+        def __init__(self, in_features: int, out_features: int) -> None:
+            super().__init__()
+            self.weight = nn.Parameter(torch.empty(n_names, in_features, out_features))
+            self.bias = nn.Parameter(torch.zeros(n_names, out_features))
+            nn.init.normal_(self.weight, std=in_features**-0.5)
+
+        def forward(self, hidden: Any, names: Any) -> Any:
+            picked = self.weight.index_select(0, names)
+            return torch.bmm(hidden.unsqueeze(1), picked).squeeze(1) + self.bias.index_select(
+                0, names
+            )
+
     class SeqModel(nn.Module):  # type: ignore[misc]
         """Shared encoder, a 3-class direction head and a signed-return head."""
 
@@ -139,12 +175,24 @@ def build_module(params: TorchSeqParams, n_features: int) -> Any:
             super().__init__()
             self.encoder: nn.Module = TcnEncoder() if params.encoder == "tcn" else RnnEncoder()
             self.norm = nn.LayerNorm(params.hidden)
-            self.direction = nn.Linear(params.hidden, N_CLASSES)
-            self.magnitude = nn.Linear(params.hidden, 1)
+            width = params.hidden + params.stock_embedding
+            self.embed = (
+                nn.Embedding(n_names, params.stock_embedding) if params.stock_embedding else None
+            )
+            if params.per_name_head:
+                self.direction: nn.Module = PerNameLinear(width, N_CLASSES)
+                self.magnitude: nn.Module = PerNameLinear(width, 1)
+            else:
+                self.direction = nn.Linear(width, N_CLASSES)
+                self.magnitude = nn.Linear(width, 1)
 
-        def forward(self, x: Any) -> tuple[Any, Any]:
-            """``(n, lookback, f)`` in, ``(logits (n, 3), y_hat (n,))`` out."""
+        def forward(self, x: Any, names: Any) -> tuple[Any, Any]:
+            """``(n, lookback, f)`` plus ``(n,)`` name indices in, ``(logits, y_hat)`` out."""
             hidden = self.norm(self.encoder(x)[:, -1, :])
+            if self.embed is not None:
+                hidden = torch.cat([hidden, self.embed(names)], dim=-1)
+            if params.per_name_head:
+                return self.direction(hidden, names), self.magnitude(hidden, names).squeeze(-1)
             return self.direction(hidden), self.magnitude(hidden).squeeze(-1)
 
     return SeqModel()  # the caller seeds torch before building, so init is reproducible
@@ -185,6 +233,13 @@ class TorchSeq(Forecaster):
         self._y_mean = 0.0
         self._y_std = 1.0
         self._clock = -1
+        self._code = -1
+        self._codes: FloatArray = np.zeros(0)
+
+    @property
+    def _conditions(self) -> bool:
+        """Whether this configuration needs to know which instrument a row belongs to."""
+        return bool(self.params.stock_embedding) or self.params.per_name_head
 
     def _prepare(self, x: FloatArray, y_ret: FloatArray) -> tuple[Any, Any]:
         """Record the standardisation and return the window index and mask.
@@ -200,11 +255,29 @@ class TorchSeq(Forecaster):
         self._clock = self.feature_names.index(CLOCK) if CLOCK in self.feature_names else -1
         if self._clock < 0:
             log.warning("torch_seq_no_clock", feature=CLOCK)
+        self._code = self.feature_names.index(CODE) if CODE in self.feature_names else -1
+        if self._conditions and self._code < 0:
+            raise ConfigError(
+                f"stock_embedding and per_name_head need the '{CODE}' feature; add the "
+                "'instrument' feature set to the config"
+            )
+        # the codes seen while training define the embedding rows, so a name the fold never
+        # held cannot get its own vector; predict() maps such a row to the nearest code
+        self._codes = np.unique(x[:, self._code]) if self._code >= 0 else np.zeros(0)
         self._x_mean = np.nan_to_num(np.nanmean(x, axis=0))
         std = np.nan_to_num(np.nanstd(x, axis=0))
         self._x_std = np.where(std < 1e-6, 1.0, std)
         self._y_mean, self._y_std = float(y_ret.mean()), max(float(y_ret.std()), 1e-9)
         return self._windows(x)
+
+    def _names(self, x: FloatArray, rows: Any) -> Any:
+        """Row -> embedding index, from the instrument code; all zeros when unconditioned."""
+        import torch
+
+        if self._code < 0 or len(self._codes) == 0:
+            return torch.zeros(len(rows), dtype=torch.int64)
+        found = np.searchsorted(self._codes, x[rows, self._code])
+        return torch.from_numpy(np.clip(found, 0, len(self._codes) - 1).astype(np.int64))
 
     def _windows(self, x: FloatArray) -> tuple[Any, Any]:
         """Window index and mask, from the clock feature or from the row order."""
@@ -222,7 +295,15 @@ class TorchSeq(Forecaster):
         window = x[index[rows]]
         window = np.clip((window - self._x_mean) / self._x_std, -CLIP_SIGMA, CLIP_SIGMA)
         window[~valid[rows]] = 0.0  # zero is the standardised mean, i.e. mean imputation
+        if self._code >= 0:
+            # identity is not a predictor: it reaches the model as an embedding index, never
+            # as a column the encoder could fit a slope to
+            window = np.delete(window, self._code, axis=2)
         return torch.from_numpy(np.nan_to_num(window).astype(np.float32))
+
+    def _n_in(self, x: FloatArray) -> int:
+        """Encoder input width: the design matrix less the instrument code, if present."""
+        return x.shape[1] - (1 if self._code >= 0 else 0)
 
     def fit(
         self,
@@ -254,7 +335,7 @@ class TorchSeq(Forecaster):
         # batches rather than an error
         batch_size = min(p.batch_size, len(train_rows))
 
-        self._model = build_module(p, x.shape[1])
+        self._model = build_module(p, self._n_in(x), max(len(self._codes), 1))
         target = torch.from_numpy(((y_ret - self._y_mean) / self._y_std).astype(np.float32))
         classes = torch.from_numpy(np.searchsorted(np.array(CLASSES), y_dir).astype(np.int64))
         optimizer = torch.optim.AdamW(
@@ -266,7 +347,7 @@ class TorchSeq(Forecaster):
         huber, cross = nn.HuberLoss(delta=1.0), nn.CrossEntropyLoss()
 
         def loss_of(batch: Any) -> Any:
-            logits, y_hat = self._model(self._batch(x, batch, index, valid))
+            logits, y_hat = self._model(self._batch(x, batch, index, valid), self._names(x, batch))
             return cross(logits, classes[batch]) + p.lambda_magnitude * huber(y_hat, target[batch])
 
         best, best_state, misses = float("inf"), None, 0
@@ -318,7 +399,9 @@ class TorchSeq(Forecaster):
         with torch.no_grad():
             for start in range(0, len(x), p.batch_size):
                 rows = np.arange(start, min(start + p.batch_size, len(x)))
-                logits, y_hat = self._model(self._batch(x, rows, index, valid))
+                logits, y_hat = self._model(
+                    self._batch(x, rows, index, valid), self._names(x, rows)
+                )
                 probabilities[rows] = torch.softmax(logits, dim=1).numpy()
                 predicted[rows] = y_hat.numpy() * self._y_std + self._y_mean
         return probabilities, predicted
@@ -334,4 +417,5 @@ class TorchSeq(Forecaster):
             "x_std": self._x_std,
             "y_mean": self._y_mean,
             "y_std": self._y_std,
+            "instrument_codes": self._codes,  # which embedding row each name was given
         }
