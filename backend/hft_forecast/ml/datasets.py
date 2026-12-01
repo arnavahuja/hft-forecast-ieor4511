@@ -21,6 +21,7 @@ from hft_forecast.core.errors import ConfigError, DataError
 from hft_forecast.core.types import BAR_LABEL_KEY, FloatArray, IntArray, MarketData
 from hft_forecast.data.manifest import Manifest
 from hft_forecast.data.service import DataService
+from hft_forecast.data.sources.wrds_taq import SIGNED_FIELDS, SPLIT_FIELDS
 from hft_forecast.ml.base import (
     LABEL_VALID,
     SECONDS_SINCE_OPEN,
@@ -39,6 +40,12 @@ FEATURES_DIR: Final = "features"
 DATASET_META: Final = "dataset.json"
 
 TRADE_DATASET: Final = "taq_trade_bars"
+SIGNED_DATASETS: Final = {
+    "taq_signed_trade_bars": SIGNED_FIELDS,
+    "taq_flow_split_bars": SPLIT_FIELDS,
+}
+"""Trade-level signed bars (``pull-taq --signed`` / ``--split``), joined only when a feature set
+asks for one of their columns."""
 TRADE_COLUMNS: Final = (C.VOLUME, C.N_TRADES, C.VWAP)
 """Columns the trade bars contribute. The trade OHLC is dropped: it collides with the quote
 bars' own OHLC, and the vwap is the price a bar's trades actually happened at."""
@@ -146,6 +153,29 @@ def with_trade_bars(
     )
 
 
+def with_signed_bars(
+    config: ExperimentConfig,
+    data: DataService,
+    instrument: str,
+    frame: pl.DataFrame,
+    dataset: str,
+) -> pl.DataFrame:
+    """Left-join one signed-bar dataset of the same manifest, zero where nothing traded.
+
+    Raises:
+        ConfigError: If the run has no manifest.
+        DataError: If the manifest holds no such bars for that instrument.
+    """
+    if not config.manifest:
+        raise ConfigError(f"{dataset} is only reachable through a manifest")
+    manifest = Manifest.load(data.paths.manifests_dir, config.manifest)
+    window = pl.col(C.TIMESTAMP).dt.date().is_between(config.data.start, config.data.end)
+    columns = SIGNED_DATASETS[dataset]
+    bars = load_bars(manifest, instrument, dataset).filter(window).select(C.TIMESTAMP, *columns)
+    joined = frame.join(bars.collect(), on=C.TIMESTAMP, how="left")
+    return joined.with_columns(pl.col(c).fill_null(0.0).cast(pl.Float64) for c in columns)
+
+
 def _check_bars(data: MarketData, horizon: HorizonSpec) -> None:
     """The two things a dataset has to agree with before labels mean anything.
 
@@ -183,12 +213,19 @@ def build_dataset(config: ExperimentConfig, data: DataService) -> Path:
     directory.mkdir(parents=True)
     sets = [FEATURE_SETS.get(ref.name).create(ref.params) for ref in config.features]
     needs_trades = any(c in TRADE_COLUMNS for s in sets for c in s.requires)
+    needs_signed = [
+        name
+        for name, fields in SIGNED_DATASETS.items()
+        if any(c in fields for s in sets for c in s.requires)
+    ]
     calendar = TradingCalendar()
     total = 0
     for instrument in config.data.instruments:
         frame = fetch_bars(config, data, instrument)
         if needs_trades:
             frame = with_trade_bars(config, data, instrument, frame)
+        for dataset in needs_signed:
+            frame = with_signed_bars(config, data, instrument, frame, dataset)
         frame = with_session_columns(frame, calendar)
         for feature_set in sets:
             require_columns(frame, feature_set.requires, f"feature set '{feature_set}'")
@@ -235,11 +272,19 @@ def _labelled(frame: pl.DataFrame, config: ExperimentConfig) -> pl.DataFrame:
     return labelled.with_columns(snapshot_mid)
 
 
-# A short return, the 1 min return and the 1 min order flow: the ones the market factor is
-# worth having for. Groups tune the `basic` lags differently, so both returns are listed.
-# Columns a feature set does not produce are skipped, so this stays valid if a group retunes
-# the `basic` lags or the `ofi` windows.
-CROSS_SOURCES: Final = ("f_logret_10", "f_logret_12", "f_ofi_12")
+# A short return, the 1 min return and the 1 min order flow (from the quotes, and from the
+# signed trades when the dataset has them): the ones the market factor is worth having for.
+# Groups tune the `basic` lags differently, so both returns are listed. Columns a feature set
+# does not produce are skipped, so this stays valid if a group retunes the `basic` lags or the
+# `ofi` windows.
+CROSS_SOURCES: Final = (
+    "f_logret_10",
+    "f_logret_12",
+    "f_ofi_12",
+    # the trade-level flow: how much of a name's buying is the whole market buying
+    "f_tl_imb_lr_12",
+    "f_retail_imb_60",
+)
 
 
 def add_cross_sectional(directory: Path) -> None:

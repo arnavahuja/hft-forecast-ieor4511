@@ -78,7 +78,82 @@ What this says:
   30 min scores IC 0.018 and 0.006, and the since-open imbalances are near zero.
 
 Caveats: a linear model, not the configured `logit_ridge`; one fixed split rather than the
-walk-forward CV; the cross-sectional `f_mkt_*` / `f_rel_*` columns are left out of every set.
+walk-forward CV. The walk-forward runs are below.
+
+### With the cross-stock columns
+
+The pipeline adds, for each source in `datasets.CROSS_SOURCES`, the equal-weighted mean over
+the 50 names at that time (`f_mkt_*`) and each name's deviation from it (`f_rel_*`). The
+trade-level Lee-Ready imbalance is now one of those sources. Sets marked X add them:
+
+| Features | IC Sep-Dec | Paired gain | t | Days better |
+|---|---|---|---|---|
+| AX: A + cross-stock | 0.1477 | +0.0004 vs A | 2.5 | 64% |
+| DX: D + cross-stock | **0.1520** | +0.0043 vs AX | 17.1 | 98% |
+
+The cross-stock columns add little on top of either set; the trade-level gain is the same
+with or without them. On their own, the market's 1 minute Lee-Ready imbalance
+(`f_mkt_tl_imb_lr_12`) has IC 0.026 for every name's next minute, against 0.042 for the name's
+own imbalance and 0.037 for its deviation from the market: the market's buying does forecast,
+but the linear model already gets most of it from the names' own flow and returns.
+
+### Where the gain comes from
+
+The same paired test (D against A) inside groups of rows, `results/breakdown.csv`. Liquidity
+terciles are by each name's mean quoted spread over January to August:
+
+| Group | IC of A | IC of D | Gain | t | Days better |
+|---|---|---|---|---|---|
+| tight spread | 0.1186 | 0.1210 | +0.0024 | 6.0 | 73% |
+| middle | 0.1375 | 0.1403 | +0.0028 | 7.8 | 80% |
+| wide spread | 0.1908 | 0.1991 | **+0.0083** | 19.3 | 100% |
+| 10:00 to 11:30 | 0.1456 | 0.1500 | +0.0044 | 14.6 | 96% |
+| 11:30 to 14:00 | 0.1536 | 0.1582 | +0.0046 | 13.0 | 89% |
+| 14:00 to 15:30 | 0.1448 | 0.1488 | +0.0040 | 7.8 | 80% |
+| 15:30 to 16:00 | 0.1349 | 0.1382 | +0.0033 | 4.7 | 67% |
+
+Trade-level signing helps most where trades are fewest and each one says the most: in the
+widest-spread third of the names the gain is three times as large and positive on every one
+of the 84 test days. Across the session it is flat until the last half hour. (The first 30
+minutes have no rows: the 360-bar features are not filled until 10:00.)
+
+## Is it worth anything to an execution desk?
+
+`execution.py` is the US version of `cn_l2/backtest_execution.py`. It trades on the linear
+test predictions, one decision per stock per minute, filled at the NBBO 5 s after the
+decision (a bar of latency; the full spread is paid when crossing). Thresholds and K are
+chosen on September and held fixed for October to December; the control is the same policy
+on forecasts shuffled within each stock. Median half spread: 1.33 bps.
+
+**1. Steered schedule against TWAP.** A parent order (one stock, buy or sell, over 30 minutes
+or the whole session) is sent one child per minute by TWAP. The steered schedule sends up to
+K children early when the forecast says the price is about to move against the order, and
+holds back up to K when it says the price is coming its way. October to December:
+
+| Forecast | Parent order | Saving vs TWAP (bps) | t | Days positive | Shuffled control |
+|---|---|---|---|---|---|
+| A (Arnav's features) | 30 min | +0.29 | 5.8 | 78% | -0.08 |
+| D (A + trade-level) | 30 min | **+0.30** | 6.1 | 86% | -0.02 |
+| DX (D + cross-stock) | 30 min | +0.29 | 5.9 | 84% | -0.07 |
+| A | session | +0.21 | 1.9 | 66% | -0.22 |
+| D | session | +0.21 | 1.8 | 63% | -0.08 |
+
+So the 60 s forecast saves about 0.3 bps per 30 minute parent order against TWAP, a fifth of
+the half spread, and the shuffled forecast saves nothing. The whole-session orders save less
+and less reliably. The trade-level features do not move this: a +0.004 IC gain is too small to
+show up in a schedule.
+
+**2. Rest or cross, per child.** Resting at the near touch for 60 s and crossing late if not
+filled beats crossing now by 1.7 bps (strict fills: a print a full cent through the limit; 74%
+filled) to 2.7 bps (touch fills; 90% filled). Letting the forecast decide when to cross now
+never helps: on September the best gate was the strictest one tried (cross only when the
+forecast beats 4 half spreads, which almost never happens), and at that gate the forecast and
+shuffled versions are identical to always resting. A forecast of about 1 bp cannot pay for a
+spread of 2.7 bps; it is worth something only when it is used to choose *when* inside a
+schedule that crosses anyway.
+
+Files: `results/execution_schedule.csv` (per month and pooled), `execution_passive.csv`,
+`execution_choices.csv` and the September grid in `execution_schedule_validation_grid.csv`.
 
 ## Reproducing
 

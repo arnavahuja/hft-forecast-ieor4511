@@ -53,7 +53,7 @@ def trade_level_features(f: pl.DataFrame) -> pl.DataFrame:
     return f.with_columns(out)
 
 
-def build(sym: str, out: Path) -> str:
+def build(sym: str, out: Path, split: bool = False) -> str:
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{sym}.parquet"
     if path.exists():
@@ -62,6 +62,10 @@ def build(sym: str, out: Path) -> str:
     t = load_bars(MANIFEST, sym, "taq_trade_bars").select(C.TIMESTAMP, C.VOLUME, C.N_TRADES, C.VWAP).collect()
     s = load_bars(MANIFEST, sym, "taq_signed_trade_bars").drop(C.INSTRUMENT, C.VOLUME, C.N_TRADES).collect()
     f = q.join(t, on=C.TIMESTAMP, how="left").join(s, on=C.TIMESTAMP, how="left")
+    if split:
+        x = load_bars(MANIFEST, sym, "taq_flow_split_bars").drop(C.INSTRUMENT, C.VOLUME, C.N_TRADES).collect()
+        assert len(x) == len(s)
+        s = s.join(x, on=C.TIMESTAMP, how="left")
     sig_cols = [c for c in s.columns if c != C.TIMESTAMP]
     f = f.with_columns(pl.col(C.VOLUME).fill_null(0.0), pl.col(C.N_TRADES).fill_null(0.0),
                        *[pl.col(c).fill_null(0.0) for c in sig_cols])
@@ -72,6 +76,8 @@ def build(sym: str, out: Path) -> str:
     for ref in CONFIG.features:
         f = FEATURE_SETS.get(ref.name).create(ref.params).compute(f)
     f = trade_level_features(f)
+    if split:
+        f = FEATURE_SETS.get("flow_split").create({}).compute(f)
     f = _labelled(f, CONFIG)
     keep = (pl.col(LABEL_VALID) & ((pl.col(SECONDS_SINCE_OPEN) % SAMPLE_SECONDS) == 0))
     f = f.filter(keep).select(
@@ -83,9 +89,11 @@ def build(sym: str, out: Path) -> str:
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-    procs = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+    args = [a for a in sys.argv[1:] if a != "--split"]
+    split = "--split" in sys.argv
+    out = Path(args[0]); out.mkdir(parents=True, exist_ok=True)
+    procs = int(args[1]) if len(args) > 1 else 4
     syms = [l.strip() for l in open("symbols.txt") if l.strip()]
     with Pool(procs) as pool:
-        for msg in pool.starmap(build, [(s, out) for s in syms]):
+        for msg in pool.starmap(build, [(s, out, split) for s in syms]):
             print(msg, flush=True)

@@ -19,3 +19,5 @@ f_tl_imb_quote_open,trade-level,0.0027,2.6266
 f_tl_imb_lr_60,trade-level,0.0177,14.4735
 f_tl_imb_lr_360,trade-level,0.0055,5.0756
 f_tl_count_imb_lr_12,trade-level,0.0498,27.8815
+f_mkt_tl_imb_lr_12,cross-stock,0.0261,10.114
+f_rel_tl_imb_lr_12,cross-stock,0.0369,25.4747

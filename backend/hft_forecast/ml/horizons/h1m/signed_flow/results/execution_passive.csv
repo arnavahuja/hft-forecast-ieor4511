@@ -1,0 +1,91 @@
+set,fill_rule,month,gate,role,policy,orders,saving_bps,saving_t,share_crossed_now,share_filled_passive,share_crossed_late
+A,trade-through,9,4.0 x half spread,validation,always rest,622300,1.7496,301.8463,0.0,0.7607,0.2393
+A,trade-through,9,4.0 x half spread,validation,forecast-switched,622300,1.7483,301.6342,0.0019,0.7588,0.2393
+A,trade-through,9,4.0 x half spread,validation,random-switched,622300,1.7484,301.7181,0.0032,0.7577,0.2391
+A,trade-through,10,4.0 x half spread,test,always rest,723384,1.4808,320.6481,0.0,0.7383,0.2617
+A,trade-through,10,4.0 x half spread,test,forecast-switched,723384,1.4796,320.4069,0.0018,0.7366,0.2617
+A,trade-through,10,4.0 x half spread,test,random-switched,723384,1.4794,320.478,0.0043,0.7345,0.2612
+A,trade-through,11,4.0 x half spread,test,always rest,617648,1.7495,326.9996,0.0,0.7551,0.2449
+A,trade-through,11,4.0 x half spread,test,forecast-switched,617648,1.7484,326.7889,0.0018,0.7534,0.2449
+A,trade-through,11,4.0 x half spread,test,random-switched,617648,1.7483,326.8576,0.0035,0.752,0.2446
+A,trade-through,12,4.0 x half spread,test,always rest,634090,1.9788,357.8777,0.0,0.7345,0.2655
+A,trade-through,12,4.0 x half spread,test,forecast-switched,634090,1.9781,357.7684,0.0011,0.7335,0.2655
+A,trade-through,12,4.0 x half spread,test,random-switched,634090,1.9779,357.7592,0.0022,0.7325,0.2653
+A,trade-through,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,1.7247,580.3244,0.0,0.7423,0.2577
+A,trade-through,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,1.7237,580.0019,0.0015,0.7408,0.2576
+A,trade-through,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,1.7235,580.0769,0.0034,0.7393,0.2573
+A,touch,9,4.0 x half spread,validation,always rest,622300,2.6992,521.4887,0.0,0.8955,0.1045
+A,touch,9,4.0 x half spread,validation,forecast-switched,622300,2.6977,521.1284,0.0019,0.8936,0.1045
+A,touch,9,4.0 x half spread,validation,random-switched,622300,2.6969,520.9544,0.0032,0.8924,0.1044
+A,touch,10,4.0 x half spread,test,always rest,723384,2.4143,588.0133,0.0,0.8942,0.1058
+A,touch,10,4.0 x half spread,test,forecast-switched,723384,2.413,587.6062,0.0018,0.8924,0.1058
+A,touch,10,4.0 x half spread,test,random-switched,723384,2.4114,587.1651,0.0043,0.89,0.1057
+A,touch,11,4.0 x half spread,test,always rest,617648,2.7337,579.2458,0.0,0.9033,0.0967
+A,touch,11,4.0 x half spread,test,forecast-switched,617648,2.7325,578.8965,0.0018,0.9015,0.0967
+A,touch,11,4.0 x half spread,test,random-switched,617648,2.7313,578.5679,0.0035,0.8999,0.0967
+A,touch,12,4.0 x half spread,test,always rest,634090,3.1144,639.3229,0.0,0.8942,0.1058
+A,touch,12,4.0 x half spread,test,forecast-switched,634090,3.1136,639.0715,0.0011,0.8931,0.1058
+A,touch,12,4.0 x half spread,test,random-switched,634090,3.1129,638.8718,0.0022,0.8921,0.1058
+A,touch,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,2.7389,1040.6149,0.0,0.897,0.103
+A,touch,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,2.7378,1040.0334,0.0015,0.8955,0.103
+A,touch,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,2.7366,1039.4708,0.0034,0.8938,0.1029
+D,trade-through,9,4.0 x half spread,validation,always rest,622300,1.7496,301.8463,0.0,0.7607,0.2393
+D,trade-through,9,4.0 x half spread,validation,forecast-switched,622300,1.7483,301.6315,0.0019,0.7588,0.2393
+D,trade-through,9,4.0 x half spread,validation,random-switched,622300,1.7485,301.7595,0.0034,0.7576,0.239
+D,trade-through,10,4.0 x half spread,test,always rest,723384,1.4808,320.6481,0.0,0.7383,0.2617
+D,trade-through,10,4.0 x half spread,test,forecast-switched,723384,1.4796,320.4081,0.0018,0.7365,0.2617
+D,trade-through,10,4.0 x half spread,test,random-switched,723384,1.4793,320.4599,0.0042,0.7345,0.2613
+D,trade-through,11,4.0 x half spread,test,always rest,617648,1.7495,326.9996,0.0,0.7551,0.2449
+D,trade-through,11,4.0 x half spread,test,forecast-switched,617648,1.7484,326.7898,0.0017,0.7534,0.2449
+D,trade-through,11,4.0 x half spread,test,random-switched,617648,1.7484,326.8873,0.0034,0.7521,0.2445
+D,trade-through,12,4.0 x half spread,test,always rest,634090,1.9788,357.8777,0.0,0.7345,0.2655
+D,trade-through,12,4.0 x half spread,test,forecast-switched,634090,1.9781,357.7632,0.0011,0.7335,0.2655
+D,trade-through,12,4.0 x half spread,test,random-switched,634090,1.978,357.8042,0.0022,0.7325,0.2653
+D,trade-through,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,1.7247,580.3244,0.0,0.7423,0.2577
+D,trade-through,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,1.7237,580.0001,0.0015,0.7408,0.2576
+D,trade-through,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,1.7236,580.1092,0.0033,0.7394,0.2573
+D,touch,9,4.0 x half spread,validation,always rest,622300,2.6992,521.4887,0.0,0.8955,0.1045
+D,touch,9,4.0 x half spread,validation,forecast-switched,622300,2.6977,521.1339,0.0019,0.8936,0.1045
+D,touch,9,4.0 x half spread,validation,random-switched,622300,2.6969,521.021,0.0034,0.8922,0.1044
+D,touch,10,4.0 x half spread,test,always rest,723384,2.4143,588.0133,0.0,0.8942,0.1058
+D,touch,10,4.0 x half spread,test,forecast-switched,723384,2.4129,587.5589,0.0018,0.8924,0.1058
+D,touch,10,4.0 x half spread,test,random-switched,723384,2.4112,587.0533,0.0042,0.89,0.1057
+D,touch,11,4.0 x half spread,test,always rest,617648,2.7337,579.2458,0.0,0.9033,0.0967
+D,touch,11,4.0 x half spread,test,forecast-switched,617648,2.7325,578.9003,0.0017,0.9016,0.0967
+D,touch,11,4.0 x half spread,test,random-switched,617648,2.7313,578.5681,0.0034,0.9,0.0967
+D,touch,12,4.0 x half spread,test,always rest,634090,3.1144,639.3229,0.0,0.8942,0.1058
+D,touch,12,4.0 x half spread,test,forecast-switched,634090,3.1135,639.0599,0.0011,0.8931,0.1058
+D,touch,12,4.0 x half spread,test,random-switched,634090,3.1128,638.8607,0.0022,0.892,0.1058
+D,touch,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,2.7389,1040.6149,0.0,0.897,0.103
+D,touch,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,2.7378,1040.0012,0.0015,0.8955,0.103
+D,touch,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,2.7365,1039.3991,0.0033,0.8938,0.1029
+DX,trade-through,9,4.0 x half spread,validation,always rest,622300,1.7496,301.8463,0.0,0.7607,0.2393
+DX,trade-through,9,4.0 x half spread,validation,forecast-switched,622300,1.7483,301.6293,0.0019,0.7588,0.2393
+DX,trade-through,9,4.0 x half spread,validation,random-switched,622300,1.7485,301.7445,0.0033,0.7577,0.239
+DX,trade-through,10,4.0 x half spread,test,always rest,723384,1.4808,320.6481,0.0,0.7383,0.2617
+DX,trade-through,10,4.0 x half spread,test,forecast-switched,723384,1.4796,320.407,0.0018,0.7365,0.2617
+DX,trade-through,10,4.0 x half spread,test,random-switched,723384,1.4791,320.385,0.0043,0.7344,0.2613
+DX,trade-through,11,4.0 x half spread,test,always rest,617648,1.7495,326.9996,0.0,0.7551,0.2449
+DX,trade-through,11,4.0 x half spread,test,forecast-switched,617648,1.7484,326.793,0.0017,0.7535,0.2449
+DX,trade-through,11,4.0 x half spread,test,random-switched,617648,1.7484,326.8989,0.0036,0.7519,0.2445
+DX,trade-through,12,4.0 x half spread,test,always rest,634090,1.9788,357.8777,0.0,0.7345,0.2655
+DX,trade-through,12,4.0 x half spread,test,forecast-switched,634090,1.9781,357.7619,0.0011,0.7335,0.2655
+DX,trade-through,12,4.0 x half spread,test,random-switched,634090,1.978,357.8001,0.0022,0.7325,0.2653
+DX,trade-through,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,1.7247,580.3244,0.0,0.7423,0.2577
+DX,trade-through,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,1.7237,580.0005,0.0015,0.7408,0.2576
+DX,trade-through,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,1.7235,580.0696,0.0034,0.7393,0.2573
+DX,touch,9,4.0 x half spread,validation,always rest,622300,2.6992,521.4887,0.0,0.8955,0.1045
+DX,touch,9,4.0 x half spread,validation,forecast-switched,622300,2.6977,521.1308,0.0019,0.8936,0.1045
+DX,touch,9,4.0 x half spread,validation,random-switched,622300,2.697,521.0158,0.0033,0.8923,0.1044
+DX,touch,10,4.0 x half spread,test,always rest,723384,2.4143,588.0133,0.0,0.8942,0.1058
+DX,touch,10,4.0 x half spread,test,forecast-switched,723384,2.4129,587.5578,0.0018,0.8924,0.1058
+DX,touch,10,4.0 x half spread,test,random-switched,723384,2.4113,587.0996,0.0043,0.89,0.1057
+DX,touch,11,4.0 x half spread,test,always rest,617648,2.7337,579.2458,0.0,0.9033,0.0967
+DX,touch,11,4.0 x half spread,test,forecast-switched,617648,2.7325,578.9057,0.0017,0.9016,0.0967
+DX,touch,11,4.0 x half spread,test,random-switched,617648,2.7312,578.5455,0.0036,0.8998,0.0967
+DX,touch,12,4.0 x half spread,test,always rest,634090,3.1144,639.3229,0.0,0.8942,0.1058
+DX,touch,12,4.0 x half spread,test,forecast-switched,634090,3.1135,639.054,0.0011,0.8931,0.1058
+DX,touch,12,4.0 x half spread,test,random-switched,634090,3.1129,638.9321,0.0022,0.8921,0.1058
+DX,touch,Oct-Dec,4.0 x half spread,pooled test,always rest,1975122,2.7389,1040.6149,0.0,0.897,0.103
+DX,touch,Oct-Dec,4.0 x half spread,pooled test,forecast-switched,1975122,2.7378,1040.0004,0.0015,0.8955,0.103
+DX,touch,Oct-Dec,4.0 x half spread,pooled test,random-switched,1975122,2.7366,1039.4538,0.0034,0.8937,0.1029

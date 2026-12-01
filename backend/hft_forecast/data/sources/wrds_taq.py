@@ -228,8 +228,8 @@ SIGN_METHODS: Final = ("quote", "tick", "lr", "emo")
 QUOTE_LOOKBACK_MINUTES: Final = 5
 
 
-def signed_trade_sql(day: date, seconds: int, c: NbboColumns) -> str:
-    """Trade-level buyer/seller classification over one session, summed into bars.
+def _signed_trades_sql(day: date, seconds: int, c: NbboColumns) -> str:
+    """The CTEs every signed dataset shares: one row per trade (``s``) with its signs.
 
     Each trade (``tr_corr = '00'``, as in :func:`trade_sql`) is matched to the filtered NBBO in
     force strictly before it, ordering by ``time_m``, ``time_m_nano`` and the sequence numbers
@@ -240,26 +240,22 @@ def signed_trade_sql(day: date, seconds: int, c: NbboColumns) -> str:
     * ``tick``: sign of the last non-zero price change within the session
     * ``lr``: Lee and Ready (1991), the quote rule with the tick rule at the mid
     * ``emo``: Ellis, Michaely and O'Hara (2000), at the ask buy, at the bid sell, else tick
-
-    Checked on AAPL 2024-03-05 against the same rules applied to the raw trades and quotes in
-    polars: identical in every 5 s bar.
     """
     trades = f"taqm_{day.year}.ctm_{day:%Y%m%d}"
     quotes = f"taqm_{day.year}.nbbom_{day:%Y%m%d}"
-    sums = ", ".join(
-        f"sum(size) filter (where {m} = 1) as {m}_buy_volume, "
-        f"sum(size) filter (where {m} = -1) as {m}_sell_volume"
-        for m in SIGN_METHODS
-    )
     return f"""
 with q as (
   select sym_root, time_m as t, time_m_nano as tn, 1 as kind, qu_seqnum as seq,
-         null::float8 as price, null::float8 as size, {c.bid}::float8 as bid, {c.ask}::float8 as ask
+         null::float8 as price, null::float8 as size, null::text as ex, null::text as scond,
+         null::float8 as cfrac,
+         {c.bid}::float8 as bid, {c.ask}::float8 as ask
   from {quotes} where sym_root in %(syms)s and sym_suffix is null
     and time_m >= %(qopen)s and time_m < %(close)s and {_quote_filter_sql(c)}),
 tr as (
   select sym_root, time_m as t, time_m_nano as tn, 0 as kind, tr_seqnum as seq,
-         price::float8, size::float8, null::float8, null::float8
+         price::float8, size::float8, ex::text, tr_scond::text,
+         -- fraction of a cent, on the exact numeric price (float8 would make 0.5 0.4999...)
+         (price * 100 - floor(price * 100))::float8, null::float8, null::float8
   from {trades} where sym_root in %(syms)s and sym_suffix is null and tr_corr = '00'
     and time_m >= %(open)s and time_m < %(close)s),
 u as (select * from q union all select * from tr),
@@ -267,7 +263,7 @@ g as (select u.*, count(bid) over (partition by sym_root order by t, tn, kind, s
                                    rows unbounded preceding) as qg from u),
 f as (select g.*, max(bid) over (partition by sym_root, qg) as pb,
              max(ask) over (partition by sym_root, qg) as pa from g),
-t1 as (select sym_root, t, tn, seq, price, size, pb, pa,
+t1 as (select sym_root, t, tn, seq, price, size, ex, scond, cfrac, pb, pa,
               sign(price - lag(price) over (partition by sym_root order by t, tn, seq)) as dp
        from f where kind = 0),
 t2 as (select t1.*, count(nullif(dp, 0)) over (partition by sym_root order by t, tn, seq
@@ -278,18 +274,81 @@ t3 as (select t2.*,
               case when pb is null then 0 when price > (pa + pb) / 2 then 1
                    when price < (pa + pb) / 2 then -1 else 0 end as quote
        from t2),
-s as (select sym_root, floor(extract(epoch from t) / {seconds}) as bucket, size, tick, quote,
+s as (select sym_root, floor(extract(epoch from t) / {seconds}) as bucket, size, price, ex,
+             scond, cfrac, tick, quote,
              case when quote <> 0 then quote else tick end as lr,
              case when price = pa then 1 when price = pb then -1 else tick end as emo,
              (pb is not null and price = (pa + pb) / 2) as at_mid,
              (pb is not null and (price > pa or price < pb)) as outside
-      from t3)
+      from t3)"""
+
+
+def signed_trade_sql(day: date, seconds: int, c: NbboColumns) -> str:
+    """Trade-level buyer/seller classification over one session, summed into bars.
+
+    The four rules are those of :func:`_signed_trades_sql`. Checked on AAPL 2024-03-05
+    against the same rules applied to the raw trades and quotes in polars: identical in every
+    5 s bar.
+    """
+    sums = ", ".join(
+        f"sum(size) filter (where {m} = 1) as {m}_buy_volume, "
+        f"sum(size) filter (where {m} = -1) as {m}_sell_volume"
+        for m in SIGN_METHODS
+    )
+    return f"""{_signed_trades_sql(day, seconds, c)}
 select sym_root, bucket, sum(size) as volume, count(*) as n_trades, {sums},
   count(*) filter (where lr = 1) as lr_buy_trades,
   count(*) filter (where lr = -1) as lr_sell_trades,
   sum(size) filter (where at_mid) as mid_volume, sum(size) filter (where outside) as outside_volume
 from s group by sym_root, bucket order by sym_root, bucket
 """
+
+
+ODD_LOT: Final = 100
+BLOCK: Final = 10_000
+FLOW_SEGMENTS: Final = {
+    # TAQ exchange code D is the FINRA ADF/TRF: trades printed off-exchange
+    "offex": "ex = 'D'",
+    "lit": "ex <> 'D'",
+    "oddlot": f"size < {ODD_LOT}",
+    "block": f"size >= {BLOCK}",
+}
+
+
+def flow_split_sql(day: date, seconds: int, c: NbboColumns) -> str:
+    """The Lee-Ready signed volume split by who is likely trading, summed into bars.
+
+    Segments: off-exchange (``ex = 'D'``) and lit prints, odd lots (under ``ODD_LOT`` shares)
+    and blocks (``BLOCK`` shares or more). ``retail_*`` is the sub-penny rule of Boehmer, Jones,
+    Zhang and Zhang (2021): an off-exchange print whose price sits a fraction of a cent above
+    a round cent (0.6 to 1.0 of a cent) is a retail buy given price improvement by a
+    wholesaler, and 0 to 0.4 of a cent a retail sell. Prints on a round cent or near the
+    half-cent are left out, as in the paper.
+    """
+    sums = ", ".join(
+        f"sum(size) filter (where {cond} and lr = 1) as {name}_buy_volume, "
+        f"sum(size) filter (where {cond} and lr = -1) as {name}_sell_volume, "
+        f"sum(size) filter (where {cond}) as {name}_volume"
+        for name, cond in FLOW_SEGMENTS.items()
+    )
+    cents = "cfrac"
+    return f"""{_signed_trades_sql(day, seconds, c)}
+select sym_root, bucket, sum(size) as volume, count(*) as n_trades, {sums},
+  sum(size) filter (where ex = 'D' and {cents} > 0.6 and {cents} < 1) as retail_buy_volume,
+  sum(size) filter (where ex = 'D' and {cents} > 0 and {cents} < 0.4) as retail_sell_volume,
+  count(*) filter (where ex = 'D' and {cents} > 0.6 and {cents} < 1) as retail_buy_trades,
+  count(*) filter (where ex = 'D' and {cents} > 0 and {cents} < 0.4) as retail_sell_trades
+from s group by sym_root, bucket order by sym_root, bucket
+"""
+
+
+SPLIT_FIELDS: Final = (
+    *(f"{n}_{k}" for n in FLOW_SEGMENTS for k in ("buy_volume", "sell_volume", "volume")),
+    "retail_buy_volume",
+    "retail_sell_volume",
+    "retail_buy_trades",
+    "retail_sell_trades",
+)
 
 
 SIGNED_FIELDS: Final = (
@@ -301,7 +360,9 @@ SIGNED_FIELDS: Final = (
 )
 
 
-def signed_to_canonical(frame: pd.DataFrame, day: date, seconds: int) -> pl.DataFrame:
+def signed_to_canonical(
+    frame: pd.DataFrame, day: date, seconds: int, fields: tuple[str, ...] = SIGNED_FIELDS
+) -> pl.DataFrame:
     """Signed trade bar rows to the canonical schema (missing sums are zero, not null)."""
     out = pd.DataFrame(
         {
@@ -309,7 +370,7 @@ def signed_to_canonical(frame: pd.DataFrame, day: date, seconds: int) -> pl.Data
             C.INSTRUMENT: frame["sym_root"].astype(str),
             C.VOLUME: _num(frame, "volume"),
             C.N_TRADES: _num(frame, "n_trades"),
-            **{name: _num(frame, name).fillna(0.0) for name in SIGNED_FIELDS},
+            **{name: _num(frame, name).fillna(0.0) for name in fields},
         }
     )
     return pl.from_pandas(out)
@@ -475,6 +536,17 @@ class WrdsTaqSource(WrdsConnection):
                 quality="research",
                 notes="Right-closed, labelled at the bar end. Bars with no trades are absent.",
             ),
+            DatasetInfo(
+                source="wrds_taq",
+                dataset="taq_flow_split_bars",
+                description="Lee-Ready signed volume per bar split into off-exchange, lit, odd "
+                "lot and block trades, plus sub-penny retail buys and sells (Boehmer et al.)",
+                frequencies=BAR_FREQUENCIES,
+                asset_classes=(AssetClass.EQUITY,),
+                fields=(C.VOLUME, C.N_TRADES, *SPLIT_FIELDS),
+                quality="research",
+                notes="Right-closed, labelled at the bar end. Bars with no trades are absent.",
+            ),
         ]
 
     # ---- fetching
@@ -487,6 +559,8 @@ class WrdsTaqSource(WrdsConnection):
             return self._trade_bars(request)
         if request.dataset == "taq_signed_trade_bars":
             return self._signed_trade_bars(request)
+        if request.dataset == "taq_flow_split_bars":
+            return self._signed_trade_bars(request, split=True)
         raise DataError(f"Unknown TAQ dataset '{request.dataset}'")
 
     def _plan(self, request: DataRequest) -> tuple[tuple[str, ...], int, list[date]]:
@@ -570,16 +644,17 @@ class WrdsTaqSource(WrdsConnection):
             },
         )
 
-    def _signed_trade_bars(self, request: DataRequest) -> MarketData:
+    def _signed_trade_bars(self, request: DataRequest, *, split: bool = False) -> MarketData:
         syms, seconds, sessions = self._plan(request)
+        sql, fields = (flow_split_sql, SPLIT_FIELDS) if split else (signed_trade_sql, SIGNED_FIELDS)
         frames = []
         for day in sessions:
             args = self._session_params(day, syms)
             opened = datetime.combine(day, args["open"]) - timedelta(minutes=QUOTE_LOOKBACK_MINUTES)
             args["qopen"] = opened.time()
-            rows = self._query(signed_trade_sql(day, seconds, nbbo_columns(day.year)), params=args)
+            rows = self._query(sql(day, seconds, nbbo_columns(day.year)), params=args)
             if len(rows):
-                frames.append(signed_to_canonical(rows, day, seconds))
+                frames.append(signed_to_canonical(rows, day, seconds, fields))
         if not frames:
             raise DataError("TAQ returned no trades for the request")
         return MarketData(
@@ -588,7 +663,7 @@ class WrdsTaqSource(WrdsConnection):
             {s: Instrument(id=s, symbol=s) for s in syms},
             metadata={
                 "source": "wrds_taq",
-                "dataset": "taq_signed_trade_bars",
+                "dataset": request.dataset,
                 "quality": "research",
                 C.PRICE_BASIS_KEY: "trade",
                 BAR_LABEL_KEY: "end",
