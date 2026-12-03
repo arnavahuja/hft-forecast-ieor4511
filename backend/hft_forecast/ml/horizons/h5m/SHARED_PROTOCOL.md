@@ -6,11 +6,6 @@ inference and full quoted spread plus explicitly supplied round-trip fees and ta
 Minute feature definitions and existing model architectures are preserved. The separate
 entry point prevents historical H1/H2 trials from silently changing meaning or hashes.
 
-## What is inherited from the one minute group
-
-Reference: `1min` commit `590894035f6dd71e41e15e5c11031c4f89f77d0c`, inspected on 2026-12-03.
-These are implementation choices, not claims that the team has approved unspecified rates.
-
 | Decision | Source and adopted behavior |
 |---|---|
 | US universe | Exact contents and order of `symbols_shared40.txt`; no availability-based trimming |
