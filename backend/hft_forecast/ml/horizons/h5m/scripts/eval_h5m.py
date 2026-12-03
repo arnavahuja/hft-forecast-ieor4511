@@ -1,4 +1,11 @@
-"""One evaluation table for every h5m trial, with day-level statistics. Not a trial (no fitting).
+"""Historical point-label evaluation; not the current cross-group benchmark.
+
+For shared40/full-2024/forward-75s labels and the three shared metrics, use
+``python -m hft_forecast.ml.horizons.h5m.shared`` and ``config_shared_2024.yaml``.
+This module retains historical metric definitions so old reports remain reproducible;
+its per-minute sampling and half-spread gate are NOT the shared protocol.
+
+One evaluation table for every historical h5m trial. Not a trial (no fitting).
 
 Target (default lag 1): the tradeable 5-minute return
     r = log mid(t+lag+5) - log mid(t+lag), in bps

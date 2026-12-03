@@ -1,5 +1,10 @@
 # Cost aware trading on frozen return forecasts
 
+This is the completed historical 47-stock/H1 point-label study. For the current shared40,
+full-2024 benchmark with forward midpoint windows and all-in costs, use
+[SHARED_PROTOCOL.md](SHARED_PROTOCOL.md). Historical spread-only PnL below is not an
+aligned result under the new protocol; do not relabel its saved forecasts.
+
 `cost_aware.py` compares the requested cost-adjusted ranking, full-spread thresholds and
 liquidity filters, plus an explicit inventory-aware incremental-cost threshold control.
 It is a separate research replay; shared labels, CV, strategies and the engine are unchanged.

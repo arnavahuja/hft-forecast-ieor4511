@@ -2,6 +2,21 @@
 
 Owned by the h5m group.
 
+## Current cross-group benchmark
+
+Use [config_shared_2024.yaml](config_shared_2024.yaml) and the
+[shared protocol entry point](SHARED_PROTOCOL.md) for the current comparison: the exact
+1min shared40 universe, calendar 2024, forward 75-second midpoint averages at both ends
+of a 300-second return, horizon-clock metrics, and FULL quoted spread plus explicit fees
+and taxes. Minute features and existing model architectures are retained. Fine quote
+labels require genuine 5-second NBBO data including the chosen midpoint column.
+
+The linked protocol records every inherited 1min choice and the corrections to its label
+end and row-position sampling. `python -m hft_forecast.ml.horizons.h5m.shared --help`
+is the primary entry point. Historical `config_taq*.yaml`, H1/H2 reports, and the old
+minute-point cost/decay studies below remain reproducible historical trials, not the
+aligned 2024 benchmark. Their old predictions must not be relabeled or reused as new runs.
+
 ## Cost-aware trading research
 
 See [COST_AWARE.md](COST_AWARE.md) for the separate, offline fixed-forecast comparison.

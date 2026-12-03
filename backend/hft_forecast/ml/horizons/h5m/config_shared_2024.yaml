@@ -1,0 +1,41 @@
+# Primary cross-group benchmark. Historical config_taq*.yaml files remain old trials.
+protocol: h5m-shared-2024-v1
+purpose: benchmark
+# Exact order copied from 1min@5908940:symbols_shared40.txt. Never trim to available data.
+instruments: [AAPL, AMZN, GOOG, XOM, JPM, MSFT, PG, CVX, JNJ, MRK,
+              KO, WMT, TSLA, WFC, AMD, PEP, CSCO, VZ, BAC, LLY,
+              COST, UNH, ABBV, V, INTC, HD, META, PFE, KMI, T,
+              F, NFLX, ADBE, CRM, ORCL, QCOM, AMGN, TMO, MS, DIS]
+start: 2024-01-01
+end: 2024-12-31
+horizon: {name: h5m, seconds: 300, grid: 1min}
+label_grid_seconds: 5
+label_window_seconds: 75
+# As in 1min/config.yaml: duration-weighted NBBO midpoint, never trade VWAP.
+# It must actually exist in the fine source; snapshot-only exports fail explicitly.
+label_price: mid_twap
+dead_zone_bps: 1.0
+warmup_seconds: 60
+cooldown_seconds: 60
+drop_stale_targets: true
+features:
+  - name: basic
+    params: {vol_windows: [15, 30]}
+models:
+  - name: logit_ridge
+  - name: last_sign
+    params: {column: f_logret_5}
+  - name: zero
+cv:
+  train_sessions: 40
+  test_sessions: 10
+  anchored: false
+  purge: true
+  min_train_rows: 20000
+costs:
+  # 1min exposes aggregate fees_bps, default 0, without a verified schedule.
+  # Do not copy that zero silently: require an explicit all-in scenario before scoring.
+  fees_bps: null
+  taxes_bps: null
+  source: "Unspecified; supply applicable all-in round-trip rates."
+seed: 42
