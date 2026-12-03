@@ -38,23 +38,31 @@ def _predict_fold(
     config: BenchmarkConfig,
     index: int,
     directory: Path,
+    train_days: list[int],
+    test_days: list[int],
 ) -> dict[str, Any]:
     """Fit every head on identical historical rows, with the actual 375s label end."""
     known = feature_eligible(block)
-    labelled = known.filter(pl.col(LABEL_VALID))
-    embargo = (config.label_extent_seconds + 59) // 60
-    fold = next(split(labelled, config.cv, config.horizon, embargo), None)
-    if fold is None:
-        raise ValueError("Fold has insufficient training labels; never silently skip a test period")
-    train = labelled.filter(pl.Series(fold.train))
+    train_rows = known.filter(pl.col(SESSION_ID).is_in(train_days) & pl.col(LABEL_VALID))
     test = known.filter(
-        pl.col(SESSION_ID).is_in(list(fold.test_sessions))
+        pl.col(SESSION_ID).is_in(test_days)
         & (pl.col(LABEL_END) <= pl.col("session_close"))
         & (pl.col("seconds_since_open") >= config.warmup_seconds)
         & (pl.col("seconds_to_close") >= config.cooldown_seconds)
     )
-    if test.is_empty():
-        raise ValueError("No causal test features in this fold")
+    if set(train_rows[SESSION_ID].unique().to_list()) != set(train_days):
+        raise ValueError(f"Fold {index}: a scheduled training session has no usable labels")
+    if set(test[SESSION_ID].unique().to_list()) != set(test_days):
+        raise ValueError(f"Fold {index}: a scheduled test session has no causal features")
+
+    # CV sees the scheduled test rows even when their ex-post labels are all invalid.
+    # Removing those rows before split() can move the date boundary and suppress predictions.
+    candidates = pl.concat([train_rows, test])
+    embargo = (config.label_extent_seconds + 59) // 60
+    fold = next(split(candidates, config.cv, config.horizon, embargo), None)
+    if fold is None:
+        raise ValueError("Fold has insufficient training labels; never silently skip a test period")
+    train = candidates.filter(pl.Series(fold.train))
     cutoff, first = train[LABEL_END].max(), test["timestamp"].min()
     if (
         cutoff is None
@@ -139,7 +147,9 @@ def score(predictions: Path, config: BenchmarkConfig, out: Path) -> None:
 
 def train(dataset: Path, config: BenchmarkConfig, out: Path) -> None:
     """Read at most one 40/10-session fold rather than a year of fine quotes or tensors."""
-    config.costs.additional_bps()
+    with_costs = config.costs.fees_bps is not None or config.costs.taxes_bps is not None
+    if with_costs:
+        config.costs.additional_bps()
     metadata = json.loads((dataset / "dataset.json").read_text())
     if not metadata.get("complete") or metadata["dataset_hash"] != config.dataset_fingerprint():
         raise ValueError("Dataset is incomplete or belongs to another protocol/config")
@@ -164,7 +174,10 @@ def train(dataset: Path, config: BenchmarkConfig, out: Path) -> None:
         block = (
             scan.filter(pl.col(SESSION_ID).is_in(days)).collect().sort("instrument_id", "timestamp")
         )
-        records.append(_predict_fold(block, config, index, folds_dir))
+        split_at = window.train_end - window.train_start
+        records.append(
+            _predict_fold(block, config, index, folds_dir, days[:split_at], days[split_at:])
+        )
         print(f"Fold {index}: {records[-1]['train_rows']} train rows", flush=True)
     pl.scan_parquet(sorted(folds_dir.glob("*.parquet"))).sink_parquet(out / "predictions.parquet")
     (out / "config.json").write_text(json.dumps(config.model_dump(mode="json"), indent=2) + "\n")
@@ -185,4 +198,7 @@ def train(dataset: Path, config: BenchmarkConfig, out: Path) -> None:
         )
         + "\n"
     )
-    score(out / "predictions.parquet", config, out)
+    if with_costs:
+        score(out / "predictions.parquet", config, out)
+    else:
+        print("Forecasts saved. Supply round-trip fees and taxes to generate shared metrics.")

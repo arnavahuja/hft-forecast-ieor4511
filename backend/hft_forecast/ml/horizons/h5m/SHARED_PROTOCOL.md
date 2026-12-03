@@ -65,7 +65,9 @@ predictions are generated using only finite features and known session-clock bou
 Future stale status never determines whether a prediction is generated.
 
 Samples at 300s spacing share the adjacent averaged endpoint window. This follows the
-requested once-per-horizon convention; it does not make all observations independent.
+once-per-horizon convention. If the teams require disjoint label windows, they must agree
+on a different sampling interval. On a one-minute decision grid the earliest disjoint
+spacing is 420s. Use the same definition across groups before comparing ICs.
 IC t-statistics use days, not a pooled stock-minute sample size. `ic` is pooled Spearman,
 as in 1min; `ic_daily_mean` is the equally weighted daily mean underlying `ic_t`.
 
@@ -88,8 +90,9 @@ scenario charges; this ratio alone does not establish executable profitability.
 
 The 1min tool defaults its combined extra-charge parameter to zero but provides no
 verified fee schedule. Copying that zero would not satisfy 'all fees and taxes'. The
-new config therefore leaves rates unset, and training/scoring refuses to run until
-both values and their source are explicit. Zero is accepted only as an explicit scenario,
+new config therefore leaves rates unset. Training can save forecasts before the rates
+are known. To publish the shared metric table, pass both rates and their source to
+training or run scoring afterward. Zero is accepted only as an explicit scenario,
 not silently represented as an empirically verified all-in schedule.
 
 This is the full-spread benchmark proxy. It neither halves the spread nor double-counts
@@ -107,6 +110,10 @@ Run from the repository root in the project environment. Paths are examples for 
 local data and are not files supplied in Git. Native TAQ manifests or curated flat quote
 files/directories are accepted. Do not pass a cache root containing multiple versions.
 
+Use Python 3.12 or later and install the project with `python -m pip install -e .`.
+MLP and GRU need the `ml` extra. The LightGBM preset needs LightGBM and its platform
+runtime. An environment reading local Parquet data does not need WRDS credentials.
+
 ```bash
 # Audit all 40 names and every requested session; never silently skip missing stocks.
 python -m hft_forecast.ml.horizons.h5m.shared check-data \
@@ -120,10 +127,15 @@ python -m hft_forecast.ml.horizons.h5m.shared build \
   --minute-quotes /path/to/minute_manifest.yaml \
   --label-quotes /path/to/5s_manifest.yaml --out /path/to/new_dataset
 
-# Set fees_bps, taxes_bps and their source in a local copy of the config first.
+# Train and save forecasts. Set fees in the config first to score in the same command.
 python -m hft_forecast.ml.horizons.h5m.shared train \
-  --config /path/to/config_with_verified_costs.yaml \
+  --config backend/hft_forecast/ml/horizons/h5m/config_shared_2024.yaml \
   --dataset /path/to/new_dataset --out /path/to/new_run
+
+# Score saved forecasts once the team supplies fees_bps, taxes_bps and their source.
+python -m hft_forecast.ml.horizons.h5m.shared score \
+  --config /path/to/config_with_verified_costs.yaml \
+  --predictions /path/to/new_run/predictions.parquet --out /path/to/new_report
 ```
 
 To preserve the old MLP or GRU model/feature architecture, add the following argument
@@ -162,6 +174,11 @@ hftf data pull-taq --manifest shared40_2024_5s \
 These commands require authorized WRDS access and complete manifests before the official
 build. No automatic live pull occurs during audit/build/train. Existing authorized bars
 can be reused when their universe, dates, schema and quote conventions pass the checks.
+Native TAQ exports can omit buckets before a stock's first valid quote of the session.
+Coverage records these opening gaps and still rejects missing sessions, gaps after the
+first quote, or off-grid timestamps in benchmark mode. Any stock-day with no valid
+forward labels is reported in the build coverage. The walk-forward schedule keeps its
+original dates, including when a test day's forecasts cannot be scored.
 
 ## Outputs, memory and validation
 

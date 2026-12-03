@@ -254,7 +254,21 @@ def test_exchange_grid_handles_dst_and_half_day(day, count):
         "rows": count,
         "expected_rows": count,
         "complete_grid": True,
+        "leading_missing_bars": 0,
     }
+
+
+def test_native_opening_gap_is_distinguished_from_missing_interior_or_close():
+    cal = TradingCalendar()
+    start, close = cal.session_bounds(date(2024, 1, 2))
+    step = np.timedelta64(5, "s")
+    timestamps = np.arange(start + 3 * step, close + step, step)
+    frame = pl.DataFrame({"timestamp": timestamps})
+    assert session_grid(frame, 5, cal)[0]["leading_missing_bars"] == 2
+    assert session_grid(frame.head(frame.height - 1), 5, cal)[0]["leading_missing_bars"] is None
+    assert (
+        session_grid(frame[[0, *range(2, frame.height)]], 5, cal)[0]["leading_missing_bars"] is None
+    )
 
 
 def synthetic_sources(root: Path, config: BenchmarkConfig) -> tuple[Path, Path]:
@@ -316,6 +330,31 @@ def test_end_to_end_new_labels_training_and_metrics_preserve_provenance(tmp_path
         cv=c.cv, models=c.models, costs={"fees_bps": 1.0, "taxes_bps": 0.2, "source": "test"}
     )
     score(run / "predictions.parquet", changed, tmp_path / "rescore")
+
+
+def test_training_needs_no_fee_schedule_or_future_labels_for_predictions(tmp_path):
+    c = cfg(
+        cv=CVSpec(train_sessions=4, test_sessions=4, min_train_rows=100),
+        models=[PluginRef(name="logit_ridge")],
+        costs=CostSpec(),
+    )
+    minutes, fine = synthetic_sources(tmp_path, c)
+    # The first test session has usable quotes and features, but all its target
+    # observations are stale. It must not disappear or pull a later session into training.
+    test_day = TradingCalendar().sessions(c.start, c.end)[4]
+    for symbol in c.instruments:
+        path = fine / f"{symbol}.parquet"
+        pl.read_parquet(path).with_columns(
+            (pl.col("timestamp").dt.date() == test_day).cast(pl.Float64).alias("is_stale")
+        ).write_parquet(path)
+    built, run = tmp_path / "built", tmp_path / "run"
+    build_dataset(minutes, fine, c, built)
+    train(built, c, run)
+    assert not (run / "shared_metrics.csv").exists()
+    predictions = pl.read_parquet(run / "predictions.parquet")
+    first_day = predictions.filter(pl.col("timestamp").dt.date() == test_day)
+    assert first_day.height > 0 and not first_day[LABEL_VALID].any()
+    assert not predictions.filter(pl.col("training_label_end_max") >= pl.col("timestamp")).height
 
 
 def test_manifest_month_slices_do_not_read_cumulative_cache_twice(tmp_path):

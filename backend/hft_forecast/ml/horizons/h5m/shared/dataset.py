@@ -86,12 +86,17 @@ def session_grid(
             np.timedelta64(seconds, "s"),
         )
         actual = part["timestamp"].sort().to_numpy().astype("datetime64[us]")
+        skipped = int(np.searchsorted(expected, actual[0]))
+        # Native TAQ omits the opening buckets before the first valid quote. It
+        # builds the remaining grid through the close using same-session quotes.
+        valid_suffix = np.array_equal(actual, expected[skipped:])
         rows.append(
             {
                 "date": str(day),
                 "rows": len(actual),
                 "expected_rows": len(expected),
                 "complete_grid": bool(np.array_equal(actual, expected)),
+                "leading_missing_bars": skipped if valid_suffix else None,
             }
         )
     return rows
@@ -115,7 +120,14 @@ def audit_stock(
         "sessions": len(observed),
         "expected_sessions": len(expected),
         "missing_dates": sorted(expected - observed),
-        "incomplete_grid_dates": sorted(row["date"] for row in report if not row["complete_grid"]),
+        "incomplete_grid_dates": sorted(
+            row["date"] for row in report if row["leading_missing_bars"] is None
+        ),
+        "leading_gaps": {
+            row["date"]: row["leading_missing_bars"]
+            for row in report
+            if row["leading_missing_bars"]
+        },
         "has_label_price": config.label_price in frame.columns,
         "finite_label_price_rows": int(frame[config.label_price].is_finite().fill_null(False).sum())
         if config.label_price in frame.columns
@@ -214,8 +226,11 @@ def build_dataset(minutes: Path, fine: Path, config: BenchmarkConfig, out: Path)
                 .agg(pl.col(LABEL_VALID).sum().alias("valid"))
                 .filter(pl.col("valid") == 0)
             )
-            if config.purpose == "benchmark" and empty_days.height:
-                raise ValueError(f"{symbol}: a requested session has no valid averaged labels")
+            coverage[-2]["sessions_without_valid_labels"] = sorted(
+                str(np.datetime64(int(day), "D")) for day in empty_days["session_id"]
+            )
+            if not coverage[-2]["valid_labels"]:
+                raise ValueError(f"{symbol}: no valid averaged labels; see coverage.json")
             frame.with_columns(pl.col(feature_columns(frame)).cast(pl.Float32)).write_parquet(
                 out / f"{symbol}.parquet"
             )
