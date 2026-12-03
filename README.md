@@ -118,6 +118,7 @@ separate, uncached source capped at 5 symbols x 20 sessions.
 
 ## Documentation
 
+- [Project status](PROJECT_STATUS.md)
 - [How-to guides](docs/howto/README.md): add each kind of plugin, and
   [bring your own bars](docs/howto/08-bring-your-own-bars.md) (level 1 or level 2)
 - [Architecture decisions](docs/adr/) — [ADR 0008](docs/adr/0008-hft-forecast-fork.md) records
