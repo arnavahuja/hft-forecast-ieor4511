@@ -1,0 +1,209 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Occudo | Execution Lab</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#0b1220;color:#dbe5f2;font:14px system-ui}main{max-width:1500px;margin:auto;padding:24px}h1{font-size:26px;margin:0}h2{font-size:15px;color:#b9cce0;margin:0 0 12px}small,.muted{color:#91a5bb}header,.controls,.metrics,.charts,.bottom{display:flex;gap:12px;flex-wrap:wrap}header{justify-content:space-between;align-items:center;margin-bottom:18px}.panel,.metric{background:#111d2e;border:1px solid #23334a;border-radius:10px;padding:16px}.controls{align-items:end;margin-bottom:14px}.controls label{display:grid;gap:5px;color:#91a5bb;font-size:12px}input,select,button{background:#192a3e;color:#e5edf5;border:1px solid #35485f;border-radius:6px;padding:9px;max-width:125px}button{cursor:pointer;background:#126c65;border-color:#288e83;font-weight:bold}button:disabled{opacity:.4}.metrics{margin-bottom:14px}.metric{flex:1;min-width:130px}.metric strong{display:block;font-size:23px;margin-top:6px;font-variant-numeric:tabular-nums}.charts,.bottom{margin-bottom:14px}.charts .panel,.bottom .panel{flex:1;min-width:300px}canvas{width:100%;height:250px;display:block}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}td,th{padding:8px 4px;text-align:left;border-bottom:1px solid #23334a}th{color:#91a5bb}.up{color:#50d6a7}.down{color:#ff8a92}.scroll{max-height:340px;overflow:auto}#status{color:#73d8c7}#source{overflow-wrap:anywhere;flex-basis:100%}#replay_variant{max-width:265px}#variant-note{flex-basis:100%;font-size:12px;color:#aabccc}input:disabled,select:disabled{opacity:.65}#provenance{margin-bottom:14px;border-color:#6d5935}#provenance p{margin:7px 0;font-size:12px;line-height:1.5;color:#cbbd9a}#replay-mode{color:#eac985} @media(max-width:600px){main{padding:12px}.charts .panel,.bottom .panel{min-width:100%}}
+</style><main><header><div><h1>Execution Lab</h1><small>Columbia × Occudo · 60-second forecast / Level 1 market replay</small></div><div id="status">Ready</div></header><div class="panel controls"><label>Replay speed<select id="speed"><option>30</option><option selected>120</option><option>300</option><option>1000</option></select></label><label id="variant-control" hidden>Replay model<select id="replay_variant"><option value="supplied">Supplied model</option></select></label><label>Latency (ms)<input id="latency_ms" type="number" min="0" value="10"></label><label>Edge buffer (bps)<input id="threshold_bps" type="number" min="0" step=".1" value=".5"></label><label>Fee ($/share)<input id="fee_per_share" type="number" min="0" step=".001" value=".003"></label><label>Slippage (bps)<input id="slippage_bps" type="number" min="0" step=".1" value="0"></label><label>Shares/order<input id="quantity" type="number" min="1" value="100"></label><button id="start">Start replay</button><button id="stop" disabled>Stop</button><span class="muted" id="source"></span><small id="variant-note" hidden></small></div><section class="panel" id="provenance" hidden><h2 id="replay-mode"></h2><div id="warnings"></div></section><div class="metrics" id="metrics"></div><div class="charts"><div class="panel"><h2>Best bid / midpoint / best ask & simulated fills <select id="symbol"></select></h2><canvas id="price"></canvas></div><div class="panel"><h2>Gross (blue) vs net (green) P&L ($)</h2><canvas id="pnl"></canvas></div></div><div class="bottom"><div class="panel"><h2>Model decisions · forecast vs entry threshold</h2><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Forecast</th><th>Cost + buffer</th><th>Margin</th><th>Action</th></tr></thead><tbody id="signals"></tbody></table></div></div><div class="panel"><h2>Order and execution tape</h2><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Event</th><th>Qty</th><th>Price</th><th>Delay</th></tr></thead><tbody id="orders"></tbody></table></div></div></div><div class="panel"><h2>Inventory</h2><div id="positions">Flat</div><small>Historical simulation only. With 5-second snapshots, actual sub-second fills and queue position are not observable.</small></div></main><script>
+const $ = id => document.getElementById(id);
+let ws, series = {}, pnl = [], marks = {}, last = {}, ready = false;
+let baseInfo = {}, activeConfig = {}, running = false;
+const settingIds = ['speed', 'latency_ms', 'threshold_bps', 'fee_per_share', 'slippage_bps', 'quantity'];
+const fmt = (x, d = 2) => Number(x).toFixed(d);
+const money = x => (Number(x) < 0 ? '-$' : '$') + fmt(Math.abs(Number(x)));
+const et = t => new Date(t).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour12: false});
+$('start').disabled = true;
+
+function applyMetadata(x) {
+  $('source').textContent = (x.source || baseInfo.source || '') + ' | ' + (x.model || '');
+  const warnings = x.warnings || [];
+  $('provenance').hidden = !(x.evaluation_role || warnings.length);
+  const mode = x.replay_mode_label || (x.manifest?.mode === 'checkpoint'
+    ? 'Checkpoint inference on precomputed causal features' : 'Saved forecast replay');
+  $('replay-mode').textContent = (x.evaluation_role === 'development' ? 'DEVELOPMENT REPLAY · ' : '') + mode;
+  $('warnings').replaceChildren(...warnings.map(w => {
+    const p = document.createElement('p'); p.textContent = w; return p;
+  }));
+}
+
+function setRunning(value) {
+  running = value;
+  $('start').disabled = value || !ready;
+  $('stop').disabled = !value;
+  settingIds.forEach(id => $(id).disabled = value);
+  const enabled = (baseInfo.replay_variants || []).filter(v => v.enabled !== false).length;
+  $('replay_variant').disabled = value || enabled < 2;
+}
+
+function resetReplay() {
+  series = {}; pnl = []; marks = {}; last = {};
+  $('signals').replaceChildren(); $('orders').replaceChildren(); $('symbol').replaceChildren();
+  render();
+}
+
+fetch('/info').then(async response => {
+  const x = await response.json();
+  if (!response.ok || x.error) throw new Error(x.error || 'Unable to load replay settings');
+  return x;
+}).then(x => {
+  baseInfo = x; activeConfig = x.config || {};
+  for (const k of settingIds.filter(k => k !== 'speed')) {
+    if (activeConfig[k] !== undefined) $(k).value = activeConfig[k];
+  }
+  const variants = x.replay_variants || [{value: 'supplied', label: 'Supplied model', enabled: true}];
+  $('variant-control').hidden = !x.replay_variants;
+  $('replay_variant').replaceChildren(...variants.map(v => {
+    const option = new Option(v.label, v.value);
+    option.disabled = v.enabled === false;
+    option.title = v.reason || '';
+    return option;
+  }));
+  $('replay_variant').value = 'supplied';
+  const unavailable = variants.find(v => v.value === 'derived_raw' && v.enabled === false);
+  $('variant-note').hidden = !x.replay_variants;
+  $('variant-note').textContent = unavailable
+    ? unavailable.reason
+    : 'Choose the supplied model or a labeled raw comparison, then start a new replay.';
+  applyMetadata(x);
+  ready = true; setRunning(false);
+}).catch(error => { $('status').textContent = error.message; });
+
+function row(id, values) {
+  const tr = document.createElement('tr');
+  values.forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+  $(id).prepend(tr);
+  while ($(id).children.length > 100) $(id).lastChild.remove();
+}
+
+function chart(id, sets, markers = []) {
+  const c = $(id), w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = w*dpr; c.height = h*dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const all = sets.flatMap(s => s.data);
+  if (!all.length) return;
+  let min = Math.min(...all.map(x => x.y)), max = Math.max(...all.map(x => x.y));
+  if (max === min) { min -= 1; max += 1; }
+  const t0 = Math.min(...all.map(x => x.x)), t1 = Math.max(...all.map(x => x.x));
+  const X = x => 57 + (x-t0)/Math.max(1,t1-t0)*(w-70);
+  const Y = y => 12 + (max-y)/(max-min)*(h-38);
+  g.font = '11px system-ui';
+  for (let i=0; i<5; i++) {
+    const y = min + (max-min)*i/4;
+    g.strokeStyle = '#24384e'; g.beginPath(); g.moveTo(57,Y(y)); g.lineTo(w-10,Y(y)); g.stroke();
+    g.fillStyle = '#91a5bb'; g.fillText(fmt(y),2,Y(y)+4);
+  }
+  for (const s of sets) {
+    g.strokeStyle = s.color; g.lineWidth = 1.7; g.beginPath();
+    s.data.forEach((v,i) => i ? g.lineTo(X(v.x),Y(v.y)) : g.moveTo(X(v.x),Y(v.y)));
+    g.stroke();
+  }
+  markers.filter(m => m.x>=t0 && m.x<=t1).forEach(m => {
+    g.fillStyle = m.qty>0 ? '#50d6a7' : '#ff8a92'; g.beginPath();
+    g.arc(X(m.x),Y(Math.min(max,Math.max(min,m.y))),4,0,Math.PI*2); g.fill();
+  });
+  g.fillStyle = '#91a5bb'; g.fillText(et(t0),57,h-5); g.fillText(et(t1),w-65,h-5);
+}
+
+function render() {
+  const s = $('symbol').value, a = series[s] || [];
+  chart('price', [
+    {data:a.map(v => ({x:v.x,y:v.bid})),color:'#ff8a92'},
+    {data:a,color:'#67b7ff'},
+    {data:a.map(v => ({x:v.x,y:v.ask})),color:'#50d6a7'}
+  ], marks[s] || []);
+  chart('pnl', [
+    {data:pnl.map(x => ({x:x.x,y:x.gross})),color:'#67b7ff'},
+    {data:pnl.map(x => ({x:x.x,y:x.net})),color:'#50d6a7'}
+  ]);
+  const cards = [
+    ['Net P&L',money(last.net_pnl||0)], ['Gross P&L',money(last.gross_pnl||0)],
+    ['Drawdown',money(last.drawdown||0)], ['Fees',money(last.fees||0)],
+    ['Fills / orders',(last.fills||0)+' / '+(last.orders||0)],
+    ['Exposure',money(last.gross_exposure||0)]
+  ];
+  $('metrics').replaceChildren(...cards.map(([k,v]) => {
+    const b=document.createElement('div'); b.className='metric';
+    const label=document.createElement('small'); label.textContent=k;
+    const value=document.createElement('strong'); value.textContent=v;
+    b.append(label,value); return b;
+  }));
+  const positions = Object.entries(last.positions||{}).filter(([,n]) => n !== 0);
+  $('positions').textContent = positions.map(([s,n]) => s+': '+n+' shares').join(' · ') || 'Flat';
+}
+
+$('symbol').onchange = render;
+window.onresize = render;
+render();
+
+$('replay_variant').onchange = () => {
+  if (running) return;
+  resetReplay();
+  const option = (baseInfo.replay_variants || []).find(v => v.value === $('replay_variant').value);
+  $('status').textContent = 'Ready — click Start replay';
+  $('source').textContent = (baseInfo.source || '') + ' | Selected: ' + (option?.label || 'Supplied model');
+  $('variant-note').hidden = false;
+  $('variant-note').textContent = $('replay_variant').value === 'derived_raw'
+    ? 'Diagnostic comparison: saved forecasts divided by their frozen March alpha. Start replay to apply it.'
+    : 'The supplied model and its original calibration will be used when you start replay.';
+  applyMetadata({...baseInfo, model: option?.label || 'Supplied model', replay_mode_label: 'Ready to start selected replay'});
+};
+
+$('start').onclick = () => {
+  if (!ready || running) return;
+  resetReplay(); setRunning(true);
+  $('status').textContent = 'Connecting…';
+  let stopped = false;
+  const socket = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/replay');
+  ws = socket;
+  socket.onopen = () => {
+    if (ws !== socket || stopped) return;
+    const args = {};
+    settingIds.forEach(k => args[k] = Number($(k).value));
+    args.max_position = args.quantity;
+    args.replay_variant = $('replay_variant').value || 'supplied';
+    socket.send(JSON.stringify(args));
+  };
+  socket.onmessage = event => {
+    if (ws !== socket || stopped) return;
+    const d = JSON.parse(event.data);
+    if (d.type === 'start') {
+      activeConfig = d.config || {};
+      $('symbol').replaceChildren(...d.symbols.map(s => new Option(s,s)));
+      applyMetadata(d);
+      $('variant-note').textContent = d.replay_variant === 'derived_raw'
+        ? 'Running the derived raw comparison with the displayed execution settings.'
+        : 'Running the supplied model with the displayed execution settings.';
+      $('status').textContent = d.model; return;
+    }
+    if (d.type === 'error') { $('status').textContent = d.message; return; }
+    if (d.type === 'end') {
+      $('status').textContent = 'Completed' + (d.summary.open_inventory ? ' — residual inventory!' : ' — flat');
+      return;
+    }
+    if (d.type !== 'tick') return;
+    $('status').textContent = et(d.timestamp) + ' ET · replaying';
+    const x = Date.parse(d.timestamp);
+    for (const q of d.quotes) {
+      (series[q.symbol] ??= []).push({x,y:q.mid,bid:q.bid,ask:q.ask});
+      if (series[q.symbol].length > 500) series[q.symbol].shift();
+    }
+    last = d.portfolio;
+    pnl.push({x,net:last.net_pnl,gross:last.gross_pnl});
+    if (pnl.length > 5000) pnl.shift();
+    for (const v of d.events) {
+      if (v.type === 'prediction') {
+        const hurdle = v.roundtrip_cost_bps + Number(activeConfig.threshold_bps || 0);
+        row('signals', [et(v.timestamp),v.symbol,fmt(v.prediction_bps,4)+' bp',
+          fmt(hurdle,4)+' bp',fmt(Math.abs(v.prediction_bps)-hurdle,4)+' bp',v.action]);
+      } else {
+        row('orders', [et(v.timestamp),v.symbol,v.type+' '+(v.reason||''),v.qty ?? '—',
+          v.price ? fmt(v.price,4) : '—',v.latency_ms !== undefined ? fmt(v.latency_ms,0)+' ms' : '—']);
+        if (v.type === 'fill') (marks[v.symbol] ??= []).push({x,y:v.price,qty:v.qty});
+      }
+    }
+    render();
+  };
+  socket.onclose = () => { if (ws === socket) setRunning(false); };
+  socket.onerror = () => { if (ws === socket && !stopped) $('status').textContent = 'Connection error'; };
+  $('stop').onclick = () => {
+    stopped = true; socket.close(); $('status').textContent = 'Stopped';
+  };
+};
+
+</script></html>
