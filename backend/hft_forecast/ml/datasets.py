@@ -22,6 +22,9 @@ from hft_forecast.core.types import BAR_LABEL_KEY, FloatArray, IntArray, MarketD
 from hft_forecast.data.manifest import Manifest
 from hft_forecast.data.service import DataService
 from hft_forecast.ml.base import (
+    BPS,
+    DIRECTION,
+    FWD_LOGRET,
     LABEL_VALID,
     SECONDS_SINCE_OPEN,
     SECONDS_TO_CLOSE,
@@ -216,6 +219,57 @@ def build_dataset(config: ExperimentConfig, data: DataService) -> Path:
     return final
 
 
+def _label_price(frame: pl.DataFrame, config: ExperimentConfig) -> pl.Expr:
+    """The price series the forward return is measured on.
+
+    With ``label_window_seconds`` set this is the mean of ``label_price`` over the ``w``
+    seconds *after* each bar. ``make_labels`` then differences it across the horizon, which
+    gives the shared spec's label: ``log mean(t+H, t+H+w] - log mean(t, t+w]``.
+
+    The window must start after the decision bar. A window ending at the bar carries the
+    last prints' side of the spread, and that error reverts, so a model can predict it and
+    no strategy can collect it: the China group measured IC 0.30 that way and 0.10 this way.
+
+    Raises:
+        ConfigError: If the window is not a whole number of bars.
+    """
+    price = pl.col(config.label_price)
+    if not config.label_window_seconds:
+        return price
+    bar = int(config.horizon.delta.astype("timedelta64[s]").astype(int))
+    if config.label_window_seconds % bar:
+        raise ConfigError(
+            f"label_window_seconds {config.label_window_seconds} is not a whole number of "
+            f"{bar}s bars"
+        )
+    bars = config.label_window_seconds // bar
+    # rolling_mean(bars) at row i averages i-bars+1..i, so shifting it back by `bars` rows
+    # puts the mean of i+1..i+bars on row i. Short windows at a session end stay null, and
+    # make_labels' own missing_mid guard drops those rows
+    return (
+        price.rolling_mean(bars).shift(-bars).over(C.INSTRUMENT, SESSION_ID).alias("_label_price")
+    )
+
+
+def _dead_zone(frame: pl.DataFrame, config: ExperimentConfig) -> pl.Expr | None:
+    """Per-name dead zone in log units: a multiple of the name's median quoted spread.
+
+    The median is taken over the first ``cv.train_sessions`` sessions only. A walk-forward
+    split trains on sessions before it tests on, and the first training fold is exactly those
+    sessions, so no test fold ever contributes to its own threshold.
+    """
+    if not config.dead_zone_spread_multiple:
+        return None
+    require_columns(frame, (C.SPREAD_BPS,), "dead_zone_spread_multiple")
+    sessions = frame.get_column(SESSION_ID).unique().sort()[: config.cv.train_sessions].to_list()
+    training = frame.filter(pl.col(SESSION_ID).is_in(sessions))
+    found = training.select(pl.col(C.SPREAD_BPS).median()).item()
+    median = float(found) if isinstance(found, int | float) else float("nan")
+    if not np.isfinite(median):
+        raise ConfigError(f"no usable {C.SPREAD_BPS} in the first {len(sessions)} sessions")
+    return pl.lit(config.dead_zone_spread_multiple * median / BPS)
+
+
 def _labelled(frame: pl.DataFrame, config: ExperimentConfig) -> pl.DataFrame:
     """Labels, measured on ``config.label_price`` instead of the snapshot mid when asked.
 
@@ -226,17 +280,33 @@ def _labelled(frame: pl.DataFrame, config: ExperimentConfig) -> pl.DataFrame:
 
     ``make_labels`` is frozen shared code and always reads ``mid``, so the column is
     swapped for the call and swapped back. The feature sets have already run, so only the
-    label columns see the substitute.
+    label columns see the substitute — which is what makes a forward-looking label price
+    safe here and nowhere else.
     """
-    if config.label_price == C.MID:
-        return make_labels(frame, config.horizon, config.labels)
-    require_columns(frame, (config.label_price,), "label_price")
-    snapshot_mid = frame.get_column(C.MID)
-    # make_labels keeps every row, so the saved column still lines up afterwards
-    labelled = make_labels(
-        frame.with_columns(pl.col(config.label_price).alias(C.MID)), config.horizon, config.labels
+    price = _label_price(frame, config)
+    tau = _dead_zone(frame, config)
+    if config.label_price == C.MID and not config.label_window_seconds:
+        labelled = make_labels(frame, config.horizon, config.labels)
+    else:
+        require_columns(frame, (config.label_price,), "label_price")
+        snapshot_mid = frame.get_column(C.MID)
+        # make_labels keeps every row, so the saved column still lines up afterwards
+        labelled = make_labels(
+            frame.with_columns(price.alias(C.MID)), config.horizon, config.labels
+        ).with_columns(snapshot_mid)
+    if tau is None:
+        return labelled
+    # the flat class is the only thing the threshold decides, so this rewrites `direction`
+    # and leaves the continuous label, the validity flags and the drop reasons untouched
+    return labelled.with_columns(
+        pl.when(pl.col(FWD_LOGRET) > tau)
+        .then(1)
+        .when(pl.col(FWD_LOGRET) < -tau)
+        .then(-1)
+        .otherwise(0)
+        .cast(pl.Int8)
+        .alias(DIRECTION)
     )
-    return labelled.with_columns(snapshot_mid)
 
 
 # A short return, the 1 min return and the 1 min order flow: the ones the market factor is

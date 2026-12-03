@@ -14,9 +14,16 @@ from hft_forecast.core import columns as C
 from hft_forecast.core.errors import ConfigError
 from hft_forecast.core.types import BAR_LABEL_KEY, Frequency, MarketData
 from hft_forecast.data.manifest import Manifest, ManifestEntry
-from hft_forecast.ml.base import LABEL_VALID, SECONDS_SINCE_OPEN, SESSION_ID
+from hft_forecast.ml.base import (
+    DIRECTION,
+    FWD_LOGRET,
+    LABEL_VALID,
+    SECONDS_SINCE_OPEN,
+    SESSION_ID,
+)
 from hft_forecast.ml.datasets import (
     FEATURES_DIR,
+    _labelled,
     add_cross_sectional,
     build_dataset,
     design_matrix,
@@ -319,3 +326,75 @@ def test_bar_stride_changes_the_dataset_hash(experiment):
     # leaving it at the default keeps the hash every cache already on disk was built under
     unchanged = experiment.model_copy(update={"bar_stride": 1})
     assert experiment.dataset_hash() == unchanged.dataset_hash()
+
+
+def test_label_window_averages_forward_only(quote_bars, experiment):
+    """The label is log mean(t+H, t+H+w] - log mean(t, t+w], computed by hand on one name."""
+    config = experiment.model_copy(update={"label_window_seconds": 10, "label_price": C.MID})
+    one = quote_bars.filter(pl.col(C.INSTRUMENT) == "AAA")
+    labelled = _labelled(one, config)
+    steps = config.horizon.steps  # 30 s on a 5 s grid
+    price = one.get_column(C.MID).to_numpy().astype(float)
+    session = one.get_column(SESSION_ID).to_numpy()
+    got = labelled.get_column(FWD_LOGRET).to_numpy().astype(float)
+    valid = labelled.get_column(LABEL_VALID).to_numpy()
+    checked = 0
+    for i in range(len(price) - steps - 2):
+        if not valid[i] or len({*session[i : i + steps + 3]}) != 1:
+            continue
+        start = price[i + 1 : i + 3].mean()  # (t, t+10s]: the two bars after i
+        end = price[i + steps + 1 : i + steps + 3].mean()
+        assert got[i] == pytest.approx(np.log(end) - np.log(start), abs=1e-12)
+        checked += 1
+    assert checked > 100, f"only checked {checked} rows"
+
+
+def test_label_window_never_uses_the_decision_bar(quote_bars, experiment):
+    """A spike in the bar at t must not move the label at t: the window starts after it."""
+    config = experiment.model_copy(update={"label_window_seconds": 10, "label_price": C.MID})
+    one = quote_bars.filter(pl.col(C.INSTRUMENT) == "AAA")
+    spiked = one.with_columns(
+        pl.when(pl.int_range(pl.len()) == 50)
+        .then(pl.col(C.MID) * 1.05)
+        .otherwise(pl.col(C.MID))
+        .alias(C.MID)
+    )
+    before = _labelled(one, config).get_column(FWD_LOGRET).to_numpy().astype(float)
+    after = _labelled(spiked, config).get_column(FWD_LOGRET).to_numpy().astype(float)
+    assert before[50] == pytest.approx(after[50], abs=1e-12)
+    # the spike does belong to the windows of the earlier bars that look forward onto it
+    assert before[49] != pytest.approx(after[49], abs=1e-12)
+
+
+def test_per_name_dead_zone_scales_with_the_spread(quote_bars, experiment):
+    """A wider name gets a wider flat class than a tight one, from one multiple."""
+    config = experiment.model_copy(update={"dead_zone_spread_multiple": 0.5})
+    flats = {}
+    for name, factor in (("tight", 1.0), ("wide", 8.0)):
+        one = quote_bars.filter(pl.col(C.INSTRUMENT) == "AAA").with_columns(
+            pl.col(C.SPREAD_BPS) * factor
+        )
+        labelled = _labelled(one, config).filter(pl.col(LABEL_VALID))
+        flats[name] = (labelled.get_column(DIRECTION) == 0).mean()
+    assert flats["wide"] > flats["tight"], flats
+
+
+def test_dead_zone_multiple_uses_training_sessions_only(quote_bars, experiment):
+    """Widening the spread only in the last session must not move the threshold."""
+    config = experiment.model_copy(
+        update={
+            "dead_zone_spread_multiple": 0.5,
+            "cv": experiment.cv.model_copy(update={"train_sessions": 2}),
+        }
+    )
+    one = quote_bars.filter(pl.col(C.INSTRUMENT) == "AAA")
+    last = one.get_column(SESSION_ID).max()
+    tampered = one.with_columns(
+        pl.when(pl.col(SESSION_ID) == last)
+        .then(pl.col(C.SPREAD_BPS) * 50)
+        .otherwise(pl.col(C.SPREAD_BPS))
+        .alias(C.SPREAD_BPS)
+    )
+    base = _labelled(one, config).get_column(DIRECTION).to_numpy()
+    after = _labelled(tampered, config).get_column(DIRECTION).to_numpy()
+    assert (base == after).all()

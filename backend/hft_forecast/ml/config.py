@@ -74,6 +74,23 @@ class ExperimentConfig(BaseModel):
         C.MID,
         description="Bar column the forward return is measured on; 'mid_twap' removes bounce",
     )
+    label_window_seconds: int = Field(
+        0,
+        ge=0,
+        description="Average `label_price` over this many seconds at both ends of the forward "
+        "return, with the first window starting strictly after the decision bar. 0 keeps the "
+        "single-bar return. The shared 2026 spec uses horizon/4, so 15 s at a 60 s horizon: a "
+        "window that *ends* at the decision bar carries the last prints' side of the spread, "
+        "and that error reverts, which is predictable and not collectable",
+    )
+    dead_zone_spread_multiple: float = Field(
+        0.0,
+        ge=0,
+        description="Per-name dead zone as a multiple of that name's median quoted spread in "
+        "bps, replacing the flat `labels.dead_zone_bps`. 0 keeps the flat value. A move "
+        "smaller than the spread is not actionable, so it belongs in the flat class, and the "
+        "threshold has to scale with the name for two names to be comparable",
+    )
     cv: CVSpec = CVSpec()
     model: PluginRef = PluginRef(name="logit_ridge")
     seed: int = DEFAULT_SEED
@@ -112,6 +129,12 @@ class ExperimentConfig(BaseModel):
         if self.bar_stride > 1:
             # same reason as label_price: only when set, so old caches keep their hash
             payload["bar_stride"] = self.bar_stride
+        for name, value in (
+            ("label_window_seconds", self.label_window_seconds),
+            ("dead_zone_spread_multiple", self.dead_zone_spread_multiple),
+        ):
+            if value:  # same reason again: unset leaves the hash as it was
+                payload[name] = value
         payload["features"] = [f.model_dump(mode="json") for f in self.features]
         return _hash(payload)
 
