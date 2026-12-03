@@ -7,6 +7,7 @@ user plugins register themselves through the usual discovery walk.
 from hft_forecast.ml.features import (  # noqa: F401  - registration
     basic,
     book,
+    instrument,
     ofi,
     quote_dynamics,
     session_context,

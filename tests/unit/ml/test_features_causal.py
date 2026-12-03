@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import polars as pl
 import pytest
 
 from hft_forecast.core import columns as C
 from hft_forecast.core.errors import ConfigError, LookaheadError
+from hft_forecast.ml import features
 from hft_forecast.ml.base import SESSION_ID, FeatureSet
 from hft_forecast.ml.features import (
     FEATURE_SETS,
@@ -63,3 +66,11 @@ def test_a_feature_set_must_subclass_the_base():
         @register_feature_set(name="t_not_a_set")
         class NotASet:  # pragma: no cover - the decorator raises first
             pass
+
+
+def test_every_shipped_module_is_registered() -> None:
+    """A set nobody imports is a set `hftf ml run` cannot find, which only fails at run time."""
+    directory = Path(features.__file__).parent
+    modules = {p.stem for p in directory.glob("*.py")} - {"__init__", "registry"}
+    registered = {spec.module.rsplit(".", 1)[-1] for spec in FEATURE_SETS.specs()}
+    assert modules <= registered, f"not imported in features/__init__.py: {modules - registered}"
