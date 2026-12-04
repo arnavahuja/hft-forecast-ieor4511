@@ -1,4 +1,4 @@
-"""WRDS TAQ: NBBO quote bars, trade bars and (opt-in) filtered raw quotes.
+"""WRDS TAQ: NBBO quote bars, trade bars, signed trade bars and (opt-in) filtered raw quotes.
 
 Aggregation happens server-side: one SQL statement per session returns bars, never ticks.
 A liquid S&P 500 name produces millions of NBBO updates per session, so only the
@@ -19,7 +19,7 @@ Conventions:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time, timedelta
 from typing import Any, ClassVar, Final
 
 import numpy as np
@@ -227,6 +227,97 @@ def trade_sql(day: date, seconds: int) -> str:
     )
 
 
+SIGN_METHODS: Final = ("quote", "tick", "lr", "emo")
+QUOTE_LOOKBACK_MINUTES: Final = 5
+
+
+def signed_trade_sql(day: date, seconds: int, c: NbboColumns) -> str:
+    """Trade-level buyer/seller classification over one session, summed into bars.
+
+    Each trade (``tr_corr = '00'``, as in :func:`trade_sql`) is matched to the filtered NBBO in
+    force strictly before it, ordering by ``time_m``, ``time_m_nano`` and the sequence numbers
+    (quotes from ``QUOTE_LOOKBACK_MINUTES`` before the open, so the opening trades have one).
+    It is then signed four ways, +1 buyer-initiated, -1 seller-initiated, 0 unknown:
+
+    * ``quote``: above the mid buy, below sell, at the mid unknown
+    * ``tick``: sign of the last non-zero price change within the session
+    * ``lr``: Lee and Ready (1991), the quote rule with the tick rule at the mid
+    * ``emo``: Ellis, Michaely and O'Hara (2000), at the ask buy, at the bid sell, else tick
+
+    Checked on AAPL 2024-03-05 against the same rules applied to the raw trades and quotes in
+    polars: identical in every 5 s bar.
+    """
+    trades = f"taqm_{day.year}.ctm_{day:%Y%m%d}"
+    quotes = f"taqm_{day.year}.nbbom_{day:%Y%m%d}"
+    sums = ", ".join(
+        f"sum(size) filter (where {m} = 1) as {m}_buy_volume, "
+        f"sum(size) filter (where {m} = -1) as {m}_sell_volume"
+        for m in SIGN_METHODS
+    )
+    return f"""
+with q as (
+  select sym_root, time_m as t, time_m_nano as tn, 1 as kind, qu_seqnum as seq,
+         null::float8 as price, null::float8 as size, {c.bid}::float8 as bid, {c.ask}::float8 as ask
+  from {quotes} where sym_root in %(syms)s and sym_suffix is null
+    and time_m >= %(qopen)s and time_m < %(close)s and {_quote_filter_sql(c)}),
+tr as (
+  select sym_root, time_m as t, time_m_nano as tn, 0 as kind, tr_seqnum as seq,
+         price::float8, size::float8, null::float8, null::float8
+  from {trades} where sym_root in %(syms)s and sym_suffix is null and tr_corr = '00'
+    and time_m >= %(open)s and time_m < %(close)s),
+u as (select * from q union all select * from tr),
+g as (select u.*, count(bid) over (partition by sym_root order by t, tn, kind, seq
+                                   rows unbounded preceding) as qg from u),
+f as (select g.*, max(bid) over (partition by sym_root, qg) as pb,
+             max(ask) over (partition by sym_root, qg) as pa from g),
+t1 as (select sym_root, t, tn, seq, price, size, pb, pa,
+              sign(price - lag(price) over (partition by sym_root order by t, tn, seq)) as dp
+       from f where kind = 0),
+t2 as (select t1.*, count(nullif(dp, 0)) over (partition by sym_root order by t, tn, seq
+                                               rows unbounded preceding) as tg from t1),
+t3 as (select t2.*,
+              coalesce(first_value(dp) over (partition by sym_root, tg order by t, tn, seq), 0)
+                as tick,
+              case when pb is null then 0 when price > (pa + pb) / 2 then 1
+                   when price < (pa + pb) / 2 then -1 else 0 end as quote
+       from t2),
+s as (select sym_root, floor(extract(epoch from t) / {seconds}) as bucket, size, tick, quote,
+             case when quote <> 0 then quote else tick end as lr,
+             case when price = pa then 1 when price = pb then -1 else tick end as emo,
+             (pb is not null and price = (pa + pb) / 2) as at_mid,
+             (pb is not null and (price > pa or price < pb)) as outside
+      from t3)
+select sym_root, bucket, sum(size) as volume, count(*) as n_trades, {sums},
+  count(*) filter (where lr = 1) as lr_buy_trades,
+  count(*) filter (where lr = -1) as lr_sell_trades,
+  sum(size) filter (where at_mid) as mid_volume, sum(size) filter (where outside) as outside_volume
+from s group by sym_root, bucket order by sym_root, bucket
+"""
+
+
+SIGNED_FIELDS: Final = (
+    *(f"{m}_{side}_volume" for m in SIGN_METHODS for side in ("buy", "sell")),
+    "lr_buy_trades",
+    "lr_sell_trades",
+    "mid_volume",
+    "outside_volume",
+)
+
+
+def signed_to_canonical(frame: pd.DataFrame, day: date, seconds: int) -> pl.DataFrame:
+    """Signed trade bar rows to the canonical schema (missing sums are zero, not null)."""
+    out = pd.DataFrame(
+        {
+            C.TIMESTAMP: _bar_end(frame["bucket"], day, seconds),
+            C.INSTRUMENT: frame["sym_root"].astype(str),
+            C.VOLUME: _num(frame, "volume"),
+            C.N_TRADES: _num(frame, "n_trades"),
+            **{name: _num(frame, name).fillna(0.0) for name in SIGNED_FIELDS},
+        }
+    )
+    return pl.from_pandas(out)
+
+
 def _bar_end(buckets: pd.Series[float], day: date, seconds: int) -> pd.Series[pd.Timestamp]:
     """Bucket index to the bar-end timestamp in UTC (bucket b covers ``[b, b+1) * seconds``)."""
     local = pd.Timestamp(day) + pd.to_timedelta((buckets.astype(float) + 1) * seconds, unit="s")
@@ -376,6 +467,17 @@ class WrdsTaqSource(WrdsConnection):
                 quality="research",
                 notes="Right-closed, labelled at the bar end.",
             ),
+            DatasetInfo(
+                source="wrds_taq",
+                dataset="taq_signed_trade_bars",
+                description="Buyer and seller initiated volume per bar, each trade signed on "
+                "WRDS against the prevailing NBBO (quote, tick, Lee-Ready, EMO rules)",
+                frequencies=BAR_FREQUENCIES,
+                asset_classes=(AssetClass.EQUITY,),
+                fields=(C.VOLUME, C.N_TRADES, *SIGNED_FIELDS),
+                quality="research",
+                notes="Right-closed, labelled at the bar end. Bars with no trades are absent.",
+            ),
         ]
 
     # ---- fetching
@@ -386,6 +488,8 @@ class WrdsTaqSource(WrdsConnection):
             return self._nbbo_bars(request)
         if request.dataset == "taq_trade_bars":
             return self._trade_bars(request)
+        if request.dataset == "taq_signed_trade_bars":
+            return self._signed_trade_bars(request)
         raise DataError(f"Unknown TAQ dataset '{request.dataset}'")
 
     def _plan(self, request: DataRequest) -> tuple[tuple[str, ...], int, list[date]]:
@@ -466,6 +570,32 @@ class WrdsTaqSource(WrdsConnection):
                 "quality": "research",
                 C.PRICE_BASIS_KEY: "trade",
                 BAR_LABEL_KEY: "end",
+            },
+        )
+
+    def _signed_trade_bars(self, request: DataRequest) -> MarketData:
+        syms, seconds, sessions = self._plan(request)
+        frames = []
+        for day in sessions:
+            args = self._session_params(day, syms)
+            opened = datetime.combine(day, args["open"]) - timedelta(minutes=QUOTE_LOOKBACK_MINUTES)
+            args["qopen"] = opened.time()
+            rows = self._query(signed_trade_sql(day, seconds, nbbo_columns(day.year)), params=args)
+            if len(rows):
+                frames.append(signed_to_canonical(rows, day, seconds))
+        if not frames:
+            raise DataError("TAQ returned no trades for the request")
+        return MarketData(
+            normalize_frame(pl.concat(frames)),
+            request.frequency,
+            {s: Instrument(id=s, symbol=s) for s in syms},
+            metadata={
+                "source": "wrds_taq",
+                "dataset": "taq_signed_trade_bars",
+                "quality": "research",
+                C.PRICE_BASIS_KEY: "trade",
+                BAR_LABEL_KEY: "end",
+                "sign_methods": list(SIGN_METHODS),
             },
         )
 
