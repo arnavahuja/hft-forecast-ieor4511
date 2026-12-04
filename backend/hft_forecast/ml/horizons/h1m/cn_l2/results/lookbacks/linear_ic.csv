@@ -1,0 +1,31 @@
+features,month,rows,linear_ic,linear_t
+notebook 27,202505,105489,0.0621,18.0107
+notebook 27,202506,111429,0.0732,14.891
+notebook 27 + long lookbacks,202505,105489,0.0642,19.1565
+notebook 27 + long lookbacks,202506,111429,0.0757,15.5239
+notebook 27 + ret_5m_bps,202505,105489,0.0623,17.9393
+notebook 27 + ret_5m_bps,202506,111429,0.0738,14.8366
+notebook 27 + ret_15m_bps,202505,105489,0.0634,18.2609
+notebook 27 + ret_15m_bps,202506,111429,0.0748,15.7394
+notebook 27 + ret_30m_bps,202505,105489,0.0635,18.9882
+notebook 27 + ret_30m_bps,202506,111429,0.074,15.1244
+notebook 27 + ret_since_open_bps,202505,105489,0.0624,18.669
+notebook 27 + ret_since_open_bps,202506,111429,0.0736,14.8816
+notebook 27 + vol_15m_bps,202505,105489,0.0623,18.2459
+notebook 27 + vol_15m_bps,202506,111429,0.0737,14.7691
+notebook 27 + vol_30m_bps,202505,105489,0.0623,18.0749
+notebook 27 + vol_30m_bps,202506,111429,0.0734,14.843
+notebook 27 + flow_imbalance_15m,202505,105489,0.0632,18.9752
+notebook 27 + flow_imbalance_15m,202506,111429,0.0734,15.7231
+notebook 27 + flow_imbalance_30m,202505,105489,0.0627,18.3872
+notebook 27 + flow_imbalance_30m,202506,111429,0.0731,15.0105
+notebook 27 + flow_imbalance_open,202505,105489,0.0619,17.9723
+notebook 27 + flow_imbalance_open,202506,111429,0.0731,15.0084
+notebook 27 + count_imbalance_30m,202505,105489,0.0624,18.2136
+notebook 27 + count_imbalance_30m,202506,111429,0.0732,14.966
+notebook 27 + range_pos_day,202505,105489,0.0623,18.5399
+notebook 27 + range_pos_day,202506,111429,0.0735,15.0483
+notebook 27 + dist_high_day_bps,202505,105489,0.062,17.6865
+notebook 27 + dist_high_day_bps,202506,111429,0.0733,15.0186
+notebook 27 + dist_low_day_bps,202505,105489,0.0624,18.0058
+notebook 27 + dist_low_day_bps,202506,111429,0.0737,15.1499

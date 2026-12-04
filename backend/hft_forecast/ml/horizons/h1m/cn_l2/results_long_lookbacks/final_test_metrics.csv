@@ -1,0 +1,3 @@
+model,split,rows,ic_spearman,ic_t_stat,stocks_positive_share
+GRU/pt seed ensemble (long lookbacks),2025-06 (locked test),105057,0.1034,24.4,1.0
+LSTM/pt seed ensemble (notebook 27),2025-06 (locked test),105057,0.1025,25.2,1.0
