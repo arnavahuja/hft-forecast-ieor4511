@@ -3,7 +3,7 @@
 <title>HFT Forecast: 30s vs 1 min vs 5 min results</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"><style>* { margin: 0; box-sizing: border-box }
 html, body { height: 100%; background: #11151f; overflow: hidden }
 body { font: 32px/1.2 'Inter', Arial, sans-serif }
-#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px }
 #stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: none }
 #stage > section.on { display: flex }
 aside { display: none }
@@ -254,6 +254,46 @@ table.res.bt { width: 832px; margin-top: 16px; }
 <aside>This check answers the question of whether 30 seconds looks better only because it was tested on different days or hours. It does not: on identical days and hours the 30 second models still have the highest IC and coverage, 1 minute is close behind, and 5 minutes stays near zero.</aside>
 </section>
 
+<section id="stability" class="foot">
+<p class="eyebrow">ROBUSTNESS: MONTH BY MONTH</p>
+<h2>The 30 s and 1 min signal holds in every month; 5 min flips sign</h2>
+<img class="wide" src="../results/charts/monthly.png" alt="Two line charts by month, May to December 2024. Left, rank IC: 30 seconds ridge_D between 0.041 and 0.059 every month, 1 minute logit ridge between 0.033 and 0.057, 5 minute GRU between minus 0.002 and 0.012. Right, coverage: 30 seconds between 0.089 and 0.100, 1 minute between 0.069 and 0.094, 5 minutes swinging from minus 0.07 to 0.33." style="width:1500px;height:560px;object-fit:contain;align-self:center">
+<p class="source">Best model per horizon on the same 169 days and hours; the top 10% cut is taken within each month. Lowest monthly IC: 0.041 (30 s), 0.033 (1 min). Lowest monthly coverage: 0.089 and 0.069.</p>
+<aside>This answers whether one good month drives the result. It does not: the 30 second and 1 minute models have a positive IC in all eight months, with monthly t statistics between 9 and 31, and their coverage stays between about 0.07 and 0.10 every month. The 5 minute model’s IC changes sign and its monthly coverage swings between minus 0.07 and 0.33 on about 3,000 top-decile trades a month, which is what noise looks like.</aside>
+</section>
+
+<section id="errorbars" class="alt">
+<p class="eyebrow">ROBUSTNESS: HOW SURE ARE WE</p>
+<h2>Even at the top of its 95% range, no model covers 15% of its cost</h2>
+<div class="chartrow">
+<img src="../results/charts/bootstrap.png" alt="Dot plot of coverage with 95 percent intervals from resampling days, against a dashed break even line at 1.0. 30 seconds ridge_D 0.098 (0.094 to 0.102), LightGBM 0.092 (0.088 to 0.096). 1 minute logit ridge 0.076 (0.071 to 0.081), GRU 0.044 (0.037 to 0.051). 5 minutes LightGBM 0.036 (minus 0.081 to 0.149), GRU 0.035 (minus 0.057 to 0.129), logit ridge minus 0.039 (minus 0.160 to 0.088)." style="width:1180px;height:540px;object-fit:contain">
+<div class="chartcol">
+<p><b>30 s:</b> ridge_D 0.094 to 0.102.</p>
+<p><b>1 min:</b> logit ridge 0.071 to 0.081.</p>
+<p><b>5 min:</b> every interval includes zero.</p>
+<p>In 2,000 resamples of the 169 days, no model reached 1.0 even once.</p>
+</div>
+</div>
+<aside>Each interval comes from resampling whole trading days with replacement 2,000 times and recomputing the top 10% gross edge over the round-trip cost. Resampling days keeps the dependence between trades on the same day. The 30 second and 1 minute intervals are so narrow that the dots hide them; the 5 minute intervals are wide because the 5 minute data has ten times fewer rows and no reliable signal.</aside>
+</section>
+
+<section id="gated" class="foot">
+<p class="eyebrow">TRADING ONLY WHEN THE FORECAST BEATS THE COST</p>
+<h2>The forecasts almost never exceed the spread, so a cost filter barely trades</h2>
+<table class="res">
+<tr><th style="width:12%">Horizon</th><th style="width:20%">Model</th><th style="width:17%;text-align:right">Trades, forecast &gt; cost</th><th style="width:16%;text-align:right">Net, bps</th><th style="width:19%;text-align:right">Trades, forecast &gt; half cost</th><th style="width:16%;text-align:right">Net, bps</th></tr>
+<tr class="h30"><td>30 s</td><td>ridge_D</td><td>0</td><td>none</td><td>10</td><td>−2.8</td></tr>
+<tr class="h30"><td>30 s</td><td>LightGBM</td><td>2</td><td>−12.6</td><td>58</td><td>−9.2</td></tr>
+<tr class="h1m"><td>1 min</td><td>logit ridge</td><td>4</td><td>+23.8</td><td>107</td><td>−7.1</td></tr>
+<tr class="h1m"><td>1 min</td><td>GRU</td><td>578</td><td>−2.0</td><td>60,385</td><td>−2.6</td></tr>
+<tr class="h5m"><td>5 min</td><td>GRU</td><td>352</td><td>−1.9</td><td>3,712</td><td>−3.2</td></tr>
+<tr class="h5m"><td>5 min</td><td>LightGBM</td><td>3,018</td><td>−3.4</td><td>12,516</td><td>−3.3</td></tr>
+</table>
+<p class="tablenote">Out of 2.43 M (30 s), 2.16 M (1 min) and 0.22 M (5 min) rows. A row trades only when the size of its forecast is larger than that row’s own spread plus fees. The 4 logit ridge trades that cleared the cost made money, but 4 trades is noise (t = 0.9).</p>
+<p class="source">Cost is each row’s full quoted spread plus 1.288 bps; net is the average signed return minus that cost.</p>
+<aside>This tests the idea of trading only when the forecast is big enough to pay for the spread. The forecasts are tiny compared with the spread, so the rule almost never fires: ridge_D never clears its cost in 2.4 million rows. Halving the hurdle produces more trades, and they all lose money after costs. The models were trained to predict the direction of small moves, not moves larger than the spread, which is why the next idea is to train on returns net of the current spread.</aside>
+</section>
+
 <section id="notes" class="alt">
 <p class="eyebrow">METHOD NOTES</p>
 <h2>What to know before quoting these numbers</h2>
@@ -273,7 +313,7 @@ table.res.bt { width: 832px; margin-top: 16px; }
 <h2>The signal is real; the cost of using it is the problem</h2>
 <div class="cards">
 <div class="card k30"><h3>Pay less to trade</h3><p>The edge clears cost only if execution gets about ten times cheaper. Test passive limit orders, which earn the spread instead of paying it.</p></div>
-<div class="card k1m"><h3>Trade when spreads are tight</h3><p>The strongest forecasts arrive with wide spreads. Train on returns net of the current spread, and trade only when the forecast beats it.</p></div>
+<div class="card k1m"><h3>Trade when spreads are tight</h3><p>Today’s forecasts almost never beat the spread, so a cost filter barely trades. Train on returns net of the current spread so the model learns when a move is big enough.</p></div>
 <div class="card k5m"><h3>Use it to time other orders</h3><p>A 30 s or 1 min forecast with IC 0.04 to 0.05 can decide when to send an order that has to be traded anyway, rather than standing alone.</p></div>
 </div>
 <aside>These are directions suggested by the results, not results themselves. The first two attack the cost side directly; the third uses the short-horizon signal where its cost is already paid, for example when working a larger order.</aside>
@@ -301,7 +341,7 @@ table.res.bt { width: 832px; margin-top: 16px; }
 <button id="nb">Notes (N)</button><button id="fs">Full screen (F)</button></div>
 <script>const S=[...document.querySelectorAll('#stage > section')], st=document.getElementById('stage'), n=document.getElementById('n'), nt=document.getElementById('spk');
 let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
-function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${k}) translate(-50%,-50%)`;st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform=`translate(-50%,-50%) scale(${k})`;st.style.transformOrigin='center'}
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transformOrigin='center';st.style.transform=`translate(-50%,-50%) scale(${k})`}
 function go(j){i=Math.max(0,Math.min(S.length-1,j));S.forEach((s,k)=>s.classList.toggle('on',k===i));n.textContent=(i+1)+' / '+S.length;
  const a=S[i].querySelector('aside');nt.textContent=a?a.textContent:'';history.replaceState(null,'','#'+(i+1))}
 addEventListener('resize',fit);addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);

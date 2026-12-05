@@ -26,9 +26,13 @@ no horizon recovers more than about a tenth of its trading cost. The 30 s group'
 backtest (`results/h30s_backtest`) agrees: 95 of 96 model, strategy and fold threshold choices
 came out as no trade, and the one that traded lost $0.77 out of sample.
 
+The result is stable: the 30 s and 1 min IC is positive in all 8 months, no model's 95% day-bootstrap
+interval for coverage reaches 0.15, and trading only when the forecast beats the row's own spread plus
+fees almost never fires (ridge_D: 0 of 2.4 M rows).
+
 ## Slides
 
-`deck/index.html` is the results deck (13 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
+`deck/index.html` is the results deck (16 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
 https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html
 
 `deck/HFT_cross_horizon_results.pptx` is the same deck as an editable PowerPoint (opens in Google Slides
@@ -45,6 +49,8 @@ and Canva), with the speaker notes.
 | `results/an_common`, `results/an_all` | `pooled.csv`, `tail_curve.csv`, `per_name.csv`, `ba_lift.csv` |
 | `results/charts` | chart PNGs and `best_by_horizon.csv` |
 | `results/h30s_shared` | the 30 s predictions scored with the shared metrics (`score_h30s_shared.py`) |
+| `analysis/robustness.py`, `analysis/robust_charts.py` | month by month IC and coverage, trading only when the forecast beats the row's own cost, and 95% day-bootstrap intervals for coverage |
+| `results/robustness` | `monthly.csv`, `gated.csv`, `bootstrap.csv` from `robustness.py` |
 | `results/h30s_backtest` | the 30 s group's backtest summary on full 2024 (protocol us-30s-2024-v1) |
 
 The 30 s pipeline itself (the code from the 30 s group plus our 2024 configs and VM scripts) is in
@@ -75,3 +81,11 @@ python analysis/make_charts.py results/an_common results/charts
 ```
 
 Drop `--common` to rebuild `results/an_all`.
+
+The robustness checks take the same inputs:
+
+```bash
+python analysis/robustness.py --h30s oos_predictions.parquet --h1m lr.parquet,gru.parquet --bars5s BARS5S \
+    --h5m h5m_run_base,h5m_run_gru,h5m_run_lgbm,h5m_run_mlp results/robustness
+python analysis/robust_charts.py results/robustness results/charts
+```
