@@ -1,0 +1,62 @@
+[
+  {
+    "name": "f_same_price_depletion_skew",
+    "definition": "Mean fractional offer-side depletion minus bid-side depletion over three bars, using changes at unchanged best prices.",
+    "formula": "R_{3}(d^{A} − d^{B})"
+  },
+  {
+    "name": "f_relative_side_depth_surprise",
+    "definition": "Bid log-depth surprise minus ask log-depth surprise, each standardized against its preceding 60 bars.",
+    "formula": "Z⁻_{60}(ln Q^{B}) − Z⁻_{60}(ln Q^{A})"
+  },
+  {
+    "name": "f_intrabar_imbalance_residual",
+    "definition": "Duration-weighted queue imbalance inside the completed 5-second bar minus its bar-end imbalance.",
+    "formula": "TW_{5s}(I^{event}) − I"
+  },
+  {
+    "name": "f_directional_flow_consensus",
+    "definition": "Mean sign of one-bar depth-scaled OFI across six bars, which captures agreement across time independently of flow magnitude.",
+    "formula": "R_{6}(sgn(u))"
+  },
+  {
+    "name": "f_flow_conflict_release",
+    "definition": "Latest two-bar OFI minus OFI over the preceding disjoint 12 bars, active only when the two blocks have opposite signs.",
+    "formula": "(F_{2} − F_{12,t−2}) × 1[F_{2} F_{12,t−2} < 0]"
+  },
+  {
+    "name": "f_event_ofi_path_residual",
+    "definition": "Sum of eligible within-bar quote-event OFI divided by duration-weighted depth, minus snapshot OFI for the same bar.",
+    "formula": "(Σ_{n∈t} e_{n}) / TW_{5s}(D^{event}) − F_{1}"
+  },
+  {
+    "name": "f_spread_widening_side_skew",
+    "definition": "Signed quote-side contribution to widening, positive when the best offer retreats more than the best bid.",
+    "formula": "((ΔA)₊ − (−ΔB)₊) / δ × 1[s > s_{t−1}]"
+  },
+  {
+    "name": "f_thin_depth_pressure",
+    "definition": "Queue imbalance scaled by how far displayed log depth is below its prior 60-bar norm.",
+    "formula": "I × (−Z⁻_{60}(ln D))₊"
+  },
+  {
+    "name": "f_imbalance_price_disagreement",
+    "definition": "Queue imbalance when it opposes the preceding 30-second mid-price move, scaled by the size of that move up to one tick.",
+    "formula": "I × 1[I r_{6} < 0] × min(|r_{6}|/κ, 1)"
+  },
+  {
+    "name": "f_refresh_confirmed_pressure",
+    "definition": "Queue imbalance tapered by age of the last valid NBBO update, gated on activity relative to the prior 12 bars.",
+    "formula": "I × (1 − Age/15s)₊ × 1[N ≥ R^{-}_{12}(N)]"
+  },
+  {
+    "name": "f_side_freshness_imbalance",
+    "definition": "Queue imbalance gated on the supporting quote side having the more recent observed price, size, or setter change.",
+    "formula": "I × 1[I (a^{A}_{side}−a^{B}_{side})>0]"
+  },
+  {
+    "name": "f_imbalance_rank_migration",
+    "definition": "Six-bar change in the stock's imbalance percentile against the same eligible peer issuers at both time points.",
+    "formula": "rankpct_{t}(I_{i,t}) − rankpct_{t−6}(I_{i,t−6})"
+  }
+]

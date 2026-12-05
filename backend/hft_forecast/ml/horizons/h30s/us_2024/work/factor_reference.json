@@ -1,0 +1,159 @@
+{
+  "Factors": [
+    [
+      "Factor Name",
+      "Factor Definition",
+      "Factor Formula"
+    ],
+    [
+      "f_logret_1",
+      "Log mid-price return over the last bar (5 s).",
+      "ln(M_t) − ln(M_{t−1})"
+    ],
+    [
+      "f_logret_5",
+      "Log mid-price return over the last 5 bars (25 s).",
+      "ln(M_t) − ln(M_{t−5})"
+    ],
+    [
+      "f_logret_10",
+      "Log mid-price return over the last 10 bars (50 s).",
+      "ln(M_t) − ln(M_{t−10})"
+    ],
+    [
+      "f_spread_bps",
+      "Quoted NBBO spread at bar end, in basis points of the mid.",
+      "(A_t − B_t) / M_t × 10⁴"
+    ],
+    [
+      "f_imbalance",
+      "Level-1 queue imbalance: displayed bid size vs ask size at bar end (−1 to +1).",
+      "(Qb_t − Qa_t) / (Qb_t + Qa_t)"
+    ],
+    [
+      "f_microprice_bps",
+      "Size-weighted microprice minus mid, in bps of the mid (tilt toward the thinner side).",
+      "(P_t − M_t) / M_t × 10⁴,  P_t = (B_t·Qa_t + A_t·Qb_t) / (Qb_t + Qa_t)"
+    ],
+    [
+      "f_log_quotes",
+      "Quote activity: log of the number of NBBO updates in the bar.",
+      "ln(1 + N_t)"
+    ],
+    [
+      "f_is_stale",
+      "1 if the bar had no quote update and was forward-filled, else 0.",
+      "1[N_t = 0, bar forward-filled]"
+    ],
+    [
+      "f_seconds_since_open",
+      "Time of day: seconds since the 09:30 open.",
+      "timestamp_t − 09:30:00 (seconds)"
+    ],
+    [
+      "f_vol_20",
+      "Realized volatility: std of 1-bar log returns over the last 20 bars (100 s).",
+      "std( r_{t−19}, …, r_t ),  r_t = ln(M_t/M_{t−1})"
+    ],
+    [
+      "f_vol_100",
+      "Realized volatility: std of 1-bar log returns over the last 100 bars (~8.3 min).",
+      "std( r_{t−99}, …, r_t )"
+    ],
+    [
+      "f_vol_coarse_completed",
+      "Realized volatility over a completed 1-minute (12-bar) window that ended 12 bars ago.",
+      "std( r_{t−23}, …, r_{t−12} )"
+    ],
+    [
+      "f_ofi_1",
+      "Order-flow imbalance (Cont-Kukanov-Stoikov) over the last bar (5 s), scaled by average depth.",
+      "Σ_{i=0}^{w−1} e_{t−i} / mean_{i<w}(D_{t−i}),  w = 1  (e_t, D_t: see Notes)"
+    ],
+    [
+      "f_ofi_2",
+      "Order-flow imbalance over the last 2 bars (10 s), depth-scaled.",
+      "same as f_ofi_1 with w = 2"
+    ],
+    [
+      "f_ofi_6",
+      "Order-flow imbalance over the last 6 bars (30 s), depth-scaled.",
+      "same as f_ofi_1 with w = 6"
+    ],
+    [
+      "f_ofi_12",
+      "Order-flow imbalance over the last 12 bars (1 min), depth-scaled.",
+      "same as f_ofi_1 with w = 12"
+    ],
+    [
+      "f_ofi_60",
+      "Order-flow imbalance over the last 60 bars (5 min), depth-scaled.",
+      "same as f_ofi_1 with w = 60"
+    ],
+    [
+      "f_imb_mean_6",
+      "Persistence of queue imbalance: mean imbalance over the last 6 bars (30 s).",
+      "mean( I_{t−5}, …, I_t ),  I_t = f_imbalance"
+    ],
+    [
+      "f_imb_mean_12",
+      "Mean queue imbalance over the last 12 bars (1 min).",
+      "mean( I_{t−11}, …, I_t )"
+    ],
+    [
+      "f_imb_mean_60",
+      "Mean queue imbalance over the last 60 bars (5 min).",
+      "mean( I_{t−59}, …, I_t )"
+    ],
+    [
+      "f_imb_change_1",
+      "Change in queue imbalance over the last bar (5 s).",
+      "I_t − I_{t−1}"
+    ],
+    [
+      "f_imb_change_6",
+      "Change in queue imbalance over the last 6 bars (30 s).",
+      "I_t − I_{t−6}"
+    ],
+    [
+      "f_spread_ticks",
+      "Quoted spread measured in ticks ($0.01).",
+      "(A_t − B_t) / 0.01"
+    ],
+    [
+      "f_one_tick_share",
+      "Tick regime: share of the last 60 bars (5 min) with the spread at one tick.",
+      "mean_{i<60}( 1[ (A−B)/0.01 < 1.5 ]_{t−i} )"
+    ],
+    [
+      "f_tick_bps",
+      "Relative tick size: one tick as bps of the mid price (≈ 1/price).",
+      "0.01 / M_t × 10⁴"
+    ],
+    [
+      "f_imb_x_one_tick",
+      "Queue imbalance interacted with the one-tick regime (imbalance matters most when the spread is pinned at one tick).",
+      "I_t × f_one_tick_share_t"
+    ],
+    [
+      "f_microprice_ticks",
+      "Microprice minus mid, in ticks.",
+      "(P_t − M_t) / 0.01"
+    ],
+    [
+      "f_twap_dev_bps",
+      "Bar-end mid vs the bar's time-weighted average mid, in bps.",
+      "(M_t − TWAP_t) / M_t × 10⁴"
+    ],
+    [
+      "f_range_bps",
+      "Intra-bar mid range (high − low of the mid), in bps.",
+      "(H_t − L_t) / M_t × 10⁴"
+    ],
+    [
+      "f_quotes_rel",
+      "Quote intensity relative to its last-5-minute level.",
+      "N_t / mean_{i<60}( N_{t−i} )"
+    ]
+  ]
+}
