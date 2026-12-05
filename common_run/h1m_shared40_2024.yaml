@@ -1,0 +1,115 @@
+experiment: h1m
+name: h1m shared40 2024 (common run)
+horizon:
+  name: h1m
+  seconds: 60
+  grid: 5s
+data:
+  source: wrds_taq
+  dataset: taq_nbbo_bars
+  instruments:
+  - AAPL
+  - AMZN
+  - GOOG
+  - XOM
+  - JPM
+  - MSFT
+  - PG
+  - CVX
+  - JNJ
+  - MRK
+  - KO
+  - WMT
+  - TSLA
+  - WFC
+  - AMD
+  - PEP
+  - CSCO
+  - VZ
+  - BAC
+  - LLY
+  - COST
+  - UNH
+  - ABBV
+  - V
+  - INTC
+  - HD
+  - META
+  - PFE
+  - KMI
+  - T
+  - F
+  - NFLX
+  - ADBE
+  - CRM
+  - ORCL
+  - QCOM
+  - AMGN
+  - TMO
+  - MS
+  - DIS
+  start: '2024-01-02'
+  end: '2024-12-31'
+  frequency: 5s
+manifest: sp_2024_5s
+features:
+- name: basic
+  params:
+    return_lags:
+    - 1
+    - 10
+    - 12
+    - 60
+    - 360
+    vol_windows:
+    - 12
+    - 60
+- name: ofi
+  params:
+    windows:
+    - 1
+    - 12
+    - 60
+    - 360
+    depth_window: 60
+    since_open: true
+- name: quote_dynamics
+  params:
+    mean_windows:
+    - 60
+    - 360
+- name: trade_flow
+  params:
+    windows:
+    - 12
+    intensity: false
+- name: session_context
+  params:
+    long_bars: 360
+    bucket_seconds: 1800
+    hist_sessions: 20
+    edge_minutes: 30
+label_price: mid_twap
+labels:
+  dead_zone_bps: 1.0
+  drop_stale_targets: true
+  warmup_seconds: 60
+  cooldown_seconds: 60
+cv:
+  train_sessions: 40
+  test_sessions: 10
+  anchored: false
+  purge: true
+  min_train_rows: 100000
+  stride: 4
+model:
+  name: logit_ridge
+seed: 42
+max_rows_in_memory: 80000000
+tags:
+- common_run
+- shared40
+notes: 'Cross-group common run: shared 40 names, calendar 2024, mid_twap averaged
+  over (t, t+15s] and (t+60s, t+75s], flat 1 bp dead zone, rolling 40/10 sessions.
+  Features as h1m config.yaml.'
+label_window_seconds: 15
