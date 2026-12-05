@@ -26,6 +26,11 @@ no horizon recovers more than about a tenth of its trading cost. The 30 s group'
 backtest (`results/h30s_backtest`) agrees: 95 of 96 model, strategy and fold threshold choices
 came out as no trade, and the one that traded lost $0.77 out of sample.
 
+## Slides
+
+`deck/index.html` is the results deck (13 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
+https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html
+
 ## What is here
 
 | Path | What it is |

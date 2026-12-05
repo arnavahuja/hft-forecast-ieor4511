@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HFT Forecast: 30s vs 1 min vs 5 min results</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"><style>* { margin: 0; box-sizing: border-box }
+html, body { height: 100%; background: #11151f; overflow: hidden }
+body { font: 32px/1.2 'Inter', Arial, sans-serif }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: none }
+#stage > section.on { display: flex }
+aside { display: none }
+p, li, h1, h2, h3, td, th { overflow-wrap: break-word; text-wrap: pretty }
+table { border-collapse: separate; border-spacing: 0; border: solid #0003; border-width: 2px 0 0 2px }
+th, td { padding: .35em .6em; text-align: left; border: solid #0003; border-width: 0 2px 2px 0 }
+td:nth-child(n+3) { text-align: right }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 8px; font: 14px Inter, Arial, sans-serif; color: #c9d1dd; opacity: .25; transition: opacity .2s }
+#bar:hover { opacity: 1 }
+#bar button { font: inherit; color: inherit; background: #ffffff1a; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer }
+#spk { position: fixed; left: 0; right: 0; bottom: 44px; max-height: 40vh; overflow: auto; display: none; padding: 16px 24px;
+  background: #1d2433f2; color: #eef1f5; font: 17px/1.5 Inter, Arial, sans-serif }
+body.shownotes #spk { display: block }
+@media print { html, body { overflow: visible; background: none } #bar, #spk { display: none !important }
+  #stage { position: static; transform: none !important; width: auto; height: auto }
+  #stage > section { position: relative; display: flex !important; break-after: page }
+  @page { size: 1920px 1080px; margin: 0 } }
+:root {
+  --ink: #1d2433;
+  --ink2: #4a5568;
+  --paper: #fbfbf8;
+  --paper2: #eef1f5;
+  --accent: #1b64be;
+  --rule: #d5d9e0;
+  --c30: #257de0;
+  --c1m: #f47230;
+  --c5m: #00b894;
+}
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+section { padding: 128px; background: var(--paper); display: flex; flex-direction: column; counter-increment: page; }
+section.alt { background: var(--paper2); }
+section.dark { background: var(--ink); }
+section.foot { padding: 128px 128px 160px; }
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: var(--ink); margin: 0; }
+h1 { font-size: 96px; font-weight: 600; line-height: 1.05; }
+h2 { font-size: 56px; font-weight: 600; line-height: 1.1; }
+h3 { font-size: 32px; font-weight: 600; line-height: 1.2; }
+p { margin: 0; font-size: 28px; line-height: 1.4; color: var(--ink2); }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--accent); margin-bottom: 20px; }
+.lede { font-size: 32px; color: var(--ink2); margin-top: 24px; }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: var(--ink2); }
+
+/* cover */
+.cover-band { display: flex; gap: 0; margin-top: 64px; }
+.cover-band div { height: 16px; flex: 1; }
+.b30 { background: var(--c30); }
+.b1m { background: var(--c1m); }
+.b5m { background: var(--c5m); }
+.cover-meta { margin-top: auto; font-size: 28px; color: var(--ink2); }
+
+/* cards */
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; margin-top: 56px; }
+.card { background: var(--paper); border-top: 8px solid var(--rule); padding: 36px 36px 40px; }
+section.alt .card { background: var(--paper); }
+.card h3 { margin-bottom: 16px; }
+.card p { font-size: 26px; }
+.k30 { border-top-color: var(--c30); }
+.k1m { border-top-color: var(--c1m); }
+.k5m { border-top-color: var(--c5m); }
+
+/* big numbers */
+.dark h2 { color: var(--paper); }
+.dark .eyebrow { color: #8fc1f7; }
+.dark p { color: #c9d1dd; }
+.nums { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; margin-top: 72px; }
+section.dark .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 600; color: var(--paper); line-height: 1; }
+section.dark .numlabel { font-size: 28px; color: #c9d1dd; margin-top: 16px; }
+section.dark .numtag { font-size: 24px; font-weight: 600; letter-spacing: 2px; margin-bottom: 12px; }
+section.dark .t30 { color: #8fc1f7; }
+section.dark .t1m { color: #f9a77c; }
+section.dark .t5m { color: #5fd9bd; }
+
+/* chart slides */
+.chartrow { display: flex; gap: 56px; margin-top: 40px; align-items: flex-start; }
+.chartcol { display: flex; flex-direction: column; gap: 28px; width: 420px; }
+.chartcol p { font-size: 26px; }
+.chartcol b { color: var(--ink); }
+.wide { margin-top: 32px; }
+
+/* tables */
+table.res { font-size: 26px; color: var(--ink); margin-top: 40px; width: 1664px; }
+table.res tr.h30 { background: #e3eefb; }
+table.res tr.h1m { background: #fde9df; }
+table.res tr.h5m { background: #dcf5ee; }
+table.res tr.hd { background: var(--paper2); }
+.tablenote { font-size: 24px; margin-top: 24px; }
+
+/* notes */
+.notes { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 56px; margin-top: 48px; }
+.note h3 { font-size: 30px; margin-bottom: 10px; }
+.note p { font-size: 25px; }
+
+/* backtest */
+.btrow { display: grid; grid-template-columns: 760px 1fr; gap: 72px; margin-top: 40px; }
+.btcol { display: flex; flex-direction: column; gap: 18px; }
+.btcol p { font-size: 26px; }
+.btcol b { color: var(--ink); }
+.btcol .btbig { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 600; color: var(--accent); line-height: 1; margin-top: 12px; }
+.tabletitle { font-size: 26px; font-weight: 600; color: var(--ink); }
+table.res.bt { width: 832px; margin-top: 16px; }
+</style></head>
+<body><div id="stage">
+<section id="cover" data-transition="fade">
+<p class="eyebrow">IEOR 4511 CAPSTONE, SPONSORED BY OCCUDO</p>
+<h1>Three horizons, one test:<br>30 seconds, 1 minute, 5 minutes</h1>
+<p class="lede">Same 40 US stocks, all of 2024, scored with the same three metrics and the same costs</p>
+<div class="cover-band"><div class="b30"></div><div class="b1m"></div><div class="b5m"></div></div>
+<p class="cover-meta">December 7, 2026</p>
+<aside>This deck compares the three horizon groups on one common footing: the same 40 names, calendar 2024 WRDS TAQ quotes, the same three shared metrics, and the same round-trip cost (full quoted spread plus the 30s group’s 1.288 bps of fees).</aside>
+</section>
+
+<section id="setup" class="alt">
+<p class="eyebrow">THE COMMON TEST</p>
+<h2>Every group’s predictions were scored the same way</h2>
+<p class="lede">40 large US stocks, WRDS TAQ quotes for all of 2024, walk-forward out-of-sample forecasts from each group’s own models. One row per name per horizon, so no move is counted twice.</p>
+<div class="cards">
+<div class="card"><h3>Signal: rank IC</h3><p>Spearman correlation of forecast with the realised log return. The t-statistic comes from the spread of daily ICs, not the row count.</p></div>
+<div class="card"><h3>Direction: accuracy lift</h3><p>Three classes (down, flat, up) with a 1 bp dead zone. Balanced accuracy minus the 1/3 a coin would get.</p></div>
+<div class="card"><h3>Money: coverage</h3><p>Return of the top 10% of forecasts divided by the round-trip cost: full quoted spread plus 1.288 bps of fees. 1.0 is break even.</p></div>
+</div>
+<aside>All three groups now use the same scorer definitions. The 30s group’s predictions were rescored with a script that copies the 1 min and 5 min shared metric code: fixed clock rows from the open, pooled Spearman IC, daily IC t-statistic, 1 bp dead zone, top decile of absolute forecast. Costs are taker costs: you cross the full spread to get in and out, plus the 30s group’s fee estimate of 1.288 bps per round trip.</aside>
+</section>
+
+<section id="verdict" class="dark">
+<p class="eyebrow">THE ANSWER</p>
+<h2>The forecasts are real, but they recover only a tenth of what a trade costs</h2>
+<div class="nums">
+<div><p class="numtag t30">30 SECONDS</p><p class="num">0.10</p><p class="numlabel">coverage, ridge_D<br>IC 0.050, t = 58</p></div>
+<div><p class="numtag t1m">1 MINUTE</p><p class="num">0.08</p><p class="numlabel">coverage, logit ridge<br>IC 0.042, t = 34</p></div>
+<div><p class="numtag t5m">5 MINUTES</p><p class="num">0.04</p><p class="numlabel">coverage, GRU<br>IC 0.004, t = 0.5</p></div>
+</div>
+<p class="source">Coverage of 1.0 is break even. Best model per horizon by gross edge, on the same 169 days and the same 10:00 to 15:53 ET window.</p>
+<aside>Coverage is the gross edge of the top 10% of forecasts divided by the round-trip cost. At 30 seconds and 1 minute the direction signal is very strong statistically (t of 58 and 34), but the edge per trade is about 0.65 bps against 6.7 to 8.7 bps of cost. At 5 minutes there is no reliable signal at all. These numbers use the like-for-like sample; each group’s own window gives 0.088, 0.075 and 0.052 (robustness slide).</aside>
+</section>
+
+<section id="results" class="foot">
+<p class="eyebrow">RESULTS ON THE SAME 169 DAYS AND HOURS</p>
+<h2>Two horizons predict direction; none covers its cost</h2>
+<table class="res">
+<tr><th style="width:14%">Horizon</th><th style="width:24%">Model</th><th style="width:9%;text-align:right">IC</th><th style="width:8%;text-align:right">t</th><th style="width:11%;text-align:right">Acc. lift</th><th style="width:12%;text-align:right">Edge, bps</th><th style="width:11%;text-align:right">Cost, bps</th><th style="width:11%;text-align:right">Coverage</th></tr>
+<tr class="h30"><td>30 s</td><td>ridge_D</td><td>0.050</td><td>58</td><td>0.000</td><td>0.65</td><td>6.67</td><td>0.098</td></tr>
+<tr class="h30"><td>30 s</td><td>LightGBM</td><td>0.053</td><td>59</td><td>−0.001</td><td>0.63</td><td>6.89</td><td>0.092</td></tr>
+<tr class="h30"><td>30 s</td><td>last sign (baseline)</td><td>0.001</td><td>0.2</td><td>0.050</td><td>−0.01</td><td>4.42</td><td>−0.002</td></tr>
+<tr class="h1m"><td>1 min</td><td>logit ridge</td><td>0.042</td><td>34</td><td>0.076</td><td>0.67</td><td>8.73</td><td>0.076</td></tr>
+<tr class="h1m"><td>1 min</td><td>GRU</td><td>0.025</td><td>20</td><td>0.080</td><td>0.28</td><td>6.45</td><td>0.044</td></tr>
+<tr class="h1m"><td>1 min</td><td>last sign (baseline)</td><td>0.005</td><td>2.2</td><td>0.043</td><td>0.04</td><td>5.87</td><td>0.007</td></tr>
+<tr class="h5m"><td>5 min</td><td>GRU</td><td>0.004</td><td>0.5</td><td>0.000</td><td>0.17</td><td>4.86</td><td>0.035</td></tr>
+<tr class="h5m"><td>5 min</td><td>LightGBM</td><td>0.001</td><td>0.6</td><td>0.001</td><td>0.17</td><td>4.74</td><td>0.036</td></tr>
+<tr class="h5m"><td>5 min</td><td>last sign (baseline)</td><td>0.000</td><td>−0.7</td><td>0.011</td><td>−0.19</td><td>4.46</td><td>−0.042</td></tr>
+</table>
+<p class="source">All three horizons on the same 169 days (May 1 to December 31, 2024), 10:00 to 15:53 ET. Non-overlapping rows: 2.43 M, 2.16 M, 0.22 M. Each group’s own test window is on the robustness slide; other models are in the appendix.</p>
+<aside>Accuracy lift is near zero for the 30s models because they are regressions: under the shared 1 bp dead zone their forecasts rarely leave the flat class, so they almost always predict flat. Their IC is the fair comparison. The 1 min models are classifiers, so they get a real accuracy lift of about 0.07 to 0.08. The last-sign baseline gets a positive lift everywhere because it never predicts flat, which helps recall on the up and down classes.</aside>
+</section>
+
+<section id="signal">
+<p class="eyebrow">SIGNAL</p>
+<h2>Predictability fades with the horizon</h2>
+<div class="chartrow">
+<img src="../results/charts/ic_by_model.png" alt="Dot plot of rank IC by model. 30 second models cluster at 0.042 to 0.053 with t of 39 to 60. 1 minute logit ridge 0.042 (t 34), GRU 0.025 (t 20). 5 minute models sit between minus 0.009 and 0.004, with t between minus 2 and 1. Last-sign baselines are near zero at every horizon." style="width:1180px;height:600px;object-fit:contain">
+<div class="chartcol">
+<p><b>30 s:</b> every model reaches an IC of 0.04 to 0.05, with t of 39 to 60.</p>
+<p><b>1 min:</b> logit ridge 0.042; the GRU gets about half of that.</p>
+<p><b>5 min:</b> no model is clearly different from zero.</p>
+<p>A one-feature order book imbalance ridge already gets 0.046 at 30 s.</p>
+</div>
+</div>
+<aside>Same 169 days and 10:00 to 15:53 ET window for all three horizons. The t-statistics come from the daily IC series, so the large row counts at 30 seconds and 1 minute do not inflate them. The order book imbalance model is a single-feature ridge regression, which shows that most of the short-horizon signal is the imbalance between bid and ask sizes.</aside>
+</section>
+
+<section id="edge" class="alt">
+<p class="eyebrow">MONEY</p>
+<h2>The edge is a fraction of a basis point; a trade costs 5 to 9</h2>
+<div class="chartrow">
+<img src="../results/charts/edge_vs_cost.png" alt="Bar chart in basis points per round trip. 30 seconds ridge_D: gross edge 0.65 against cost 6.7. 1 minute logit ridge: edge 0.67 against cost 8.7. 5 minutes GRU: edge 0.17 against cost 4.9. Most of each cost is the quoted spread; fees are 1.288 bps." style="width:1180px;height:560px;object-fit:contain">
+<div class="chartcol">
+<p><b>Edge</b> on the top 10% of forecasts: 0.65, 0.67 and 0.17 bps.</p>
+<p><b>Cost</b> per round trip: 6.7, 8.7 and 4.9 bps, mostly the quoted spread.</p>
+<p>To break even the edge would have to be about <b>10 times</b> larger at 30 s and <b>13 times</b> at 1 min.</p>
+</div>
+</div>
+<aside>Gross edge is the average signed log return, in basis points, of the 10% of rows with the largest absolute forecast, trading in the forecast’s direction. The cost bar is the mean full quoted spread on exactly those rows plus 1.288 bps of fees. The 1 min cost is the highest because its strongest forecasts come at moments when spreads are wide.</aside>
+</section>
+
+<section id="tails">
+<p class="eyebrow">BEING MORE SELECTIVE</p>
+<h2>Trading only the strongest forecasts raises the edge, but the spread rises faster</h2>
+<img class="wide" src="../results/charts/tail_curve.png" alt="Three panels of gross edge and round-trip cost as the share of forecasts traded shrinks from 50% to 0.1%. 30 seconds: edge rises from 0.2 to 2.5 bps while cost rises from 4.4 to 14.4. 1 minute: edge rises to 1.6 while cost rises to 18.4. 5 minutes: edge stays near zero and falls to minus 4.3 at the top 0.1%, cost rises to 6.6." style="width:1480px;height:596px;object-fit:contain;align-self:center">
+<aside>Each panel ranks forecasts by absolute size and keeps the top 50%, 20%, 10%, 5%, 1% and 0.1%. At 30 seconds the best coverage is 0.17 at the top 0.1%; at 1 minute it peaks at about 0.10. The strongest forecasts cluster at moments and in names where the quoted spread is wide, so selectivity does not rescue the economics.</aside>
+</section>
+
+<section id="names" class="alt">
+<p class="eyebrow">BY STOCK</p>
+<h2>No single stock pays for its trades either</h2>
+<div class="chartrow">
+<img src="../results/charts/per_name_coverage.png" alt="Per-stock coverage for the best model at each horizon. 30 seconds: 40 stocks between about 0 and 0.19, median 0.07, best KMI 0.19 with 4,487 trades and t of 18.3. 1 minute: between minus 0.06 and 0.14, median 0.05, best F 0.14 with 5,294 trades and t of 16.1. 5 minutes: wide scatter from minus 0.62 to 1.27, median 0.01; the 1.27 is AMGN from only 18 trades with t of 1.5." style="width:1180px;height:530px;object-fit:contain">
+<div class="chartcol">
+<p><b>30 s:</b> 34 of 40 stocks have a positive edge with t above 2. The best, KMI, still covers only 0.19 of its cost.</p>
+<p><b>1 min:</b> 22 of 40 with t above 2; the best, F, covers 0.14.</p>
+<p><b>5 min:</b> AMGN shows 1.27, but from 18 trades (t = 1.5). No stock has a reliable edge.</p>
+</div>
+</div>
+<aside>Each stock trades its own top 10% of forecasts, and its coverage is that edge over its own spread plus fees. The 30 second and 1 minute signals are statistically real in most names; the problem is size, not existence. At 5 minutes the label filter leaves seven names with fewer than 100 top-decile trades, which explains the wide scatter.</aside>
+</section>
+
+<section id="backtest" class="foot">
+<p class="eyebrow">30 S TRADING SIMULATION</p>
+<h2>A full trading backtest agrees: the best choice was almost always not to trade</h2>
+<div class="btrow">
+<div class="btcol">
+<h3>How it trades</h3>
+<p>Orders cross the spread at the bid or ask after 100 ms. A holds the signal’s side, B holds each trade 30 s, C adds estimated cost to the entry hurdle.</p>
+<p>Each fold’s threshold is picked on its validation month, and only if it made money there with 20 or more round trips.</p>
+<p class="btbig">95 of 96</p>
+<p>model, strategy and fold choices came out <b>no trade</b>.</p>
+</div>
+<div>
+<p class="tabletitle">LightGBM, strategy B, validation months</p>
+<table class="res bt">
+<tr><th style="width:30%">Threshold</th><th style="width:35%;text-align:right">Round trips</th><th style="width:35%;text-align:right">Net return</th></tr>
+<tr><td>0 bps</td><td>3,018,809</td><td>−7.5%</td></tr>
+<tr><td>0.5 bps</td><td>362,957</td><td>−2.4%</td></tr>
+<tr><td>1 bps</td><td>82,343</td><td>−0.86%</td></tr>
+<tr><td>2 bps</td><td>2,904</td><td>−0.09%</td></tr>
+<tr><td>3 bps</td><td>440</td><td>−0.006%</td></tr>
+<tr><td>5 bps</td><td>32</td><td>+0.00002%</td></tr>
+</table>
+</div>
+</div>
+<p class="source">The one trade decision (LightGBM, B, fold 1, 3 bps) made 15 round trips on its test days and lost $0.77. Capital: $10,000 per stock, 40 stocks; net return is the average per fold.</p>
+<aside>This is the 30 second group’s own protocol (us-30s-2024-v1), run on the full 2024 data. Four models (ridge_D, elastic net, LightGBM, TCN), three strategies and eight folds give 96 threshold decisions. Every threshold with a meaningful number of trades lost money after the spread and fees in validation, so the protocol declined to trade. Only at 5 bps did one model show a tiny positive result, on 32 round trips across all folds, below the 20 round trip minimum in most folds. The single fold that did trade lost $0.77 out of sample. This matches the coverage result: the edge is about a tenth of the cost of crossing the spread.</aside>
+</section>
+
+<section id="samewindow" class="foot">
+<p class="eyebrow">ROBUSTNESS</p>
+<h2>Same days, same hours: the ranking does not change</h2>
+<table class="res">
+<tr><th style="width:14%">Horizon</th><th style="width:22%">Model</th><th style="width:16%;text-align:right">IC, own window</th><th style="width:16%;text-align:right">IC, same window</th><th style="width:16%;text-align:right">Coverage, own</th><th style="width:16%;text-align:right">Coverage, same</th></tr>
+<tr class="h30"><td>30 s</td><td>ridge_D</td><td>0.046</td><td>0.050</td><td>0.087</td><td>0.098</td></tr>
+<tr class="h30"><td>30 s</td><td>LightGBM</td><td>0.050</td><td>0.053</td><td>0.088</td><td>0.092</td></tr>
+<tr class="h1m"><td>1 min</td><td>logit ridge</td><td>0.040</td><td>0.042</td><td>0.075</td><td>0.076</td></tr>
+<tr class="h1m"><td>1 min</td><td>GRU</td><td>0.022</td><td>0.025</td><td>0.041</td><td>0.044</td></tr>
+<tr class="h5m"><td>5 min</td><td>GRU</td><td>0.006</td><td>0.004</td><td>0.049</td><td>0.035</td></tr>
+<tr class="h5m"><td>5 min</td><td>LightGBM</td><td>0.002</td><td>0.001</td><td>0.052</td><td>0.036</td></tr>
+</table>
+<p class="tablenote">The groups’ test windows differ: 30 s starts in May and includes the first half hour after the open; 1 min and 5 min start around March 1 and begin at 10:00 ET. The same window keeps only the 169 days all three tested, from 10:00 to 15:53 ET.</p>
+<p class="source">Dropping the opening half hour lowers the 30 s round-trip cost from 7.4 to 6.7 bps, which is why its coverage rises slightly.</p>
+<aside>This check answers the question of whether 30 seconds looks better only because it was tested on different days or hours. It does not: on identical days and hours the 30 second models still have the highest IC and coverage, 1 minute is close behind, and 5 minutes stays near zero.</aside>
+</section>
+
+<section id="notes" class="alt">
+<p class="eyebrow">METHOD NOTES</p>
+<h2>What to know before quoting these numbers</h2>
+<div class="notes">
+<div class="note"><h3>Taker costs</h3><p>Every trade crosses the full spread in and out. Passive (limit order) fills would change the economics and are not modelled.</p></div>
+<div class="note"><h3>Top 10% is a diagnostic</h3><p>The cut uses the whole test period’s forecasts, so it measures the signal’s size rather than a rule you could trade live.</p></div>
+<div class="note"><h3>30 s accuracy lift</h3><p>The 30 s models are regressions; under the 1 bp dead zone they nearly always predict flat, so their lift is near zero by construction.</p></div>
+<div class="note"><h3>1 min spreads</h3><p>Joined from the 5 second quote bars the 1 min data was built from. They reproduce the group’s own costs (8.558 and 6.446 bps) exactly.</p></div>
+<div class="note"><h3>One TCN glitch</h3><p>13 TCN forecasts for TMO on July 9, 2024 blew up (up to +3,470%). They are kept and do not move the totals.</p></div>
+<div class="note"><h3>Thin 5 min names</h3><p>The 5 min label filter leaves 7 of 40 names with under 100 top-decile trades, so per-stock 5 min results are noisy.</p></div>
+</div>
+<aside>These are the caveats a reviewer is most likely to ask about. None of them changes the main conclusion: the short-horizon signal is real and the edge is about a tenth of the taker cost.</aside>
+</section>
+
+<section id="next">
+<p class="eyebrow">IDEAS TO TEST NEXT</p>
+<h2>The signal is real; the cost of using it is the problem</h2>
+<div class="cards">
+<div class="card k30"><h3>Pay less to trade</h3><p>The edge clears cost only if execution gets about ten times cheaper. Test passive limit orders, which earn the spread instead of paying it.</p></div>
+<div class="card k1m"><h3>Trade when spreads are tight</h3><p>The strongest forecasts arrive with wide spreads. Train on returns net of the current spread, and trade only when the forecast beats it.</p></div>
+<div class="card k5m"><h3>Use it to time other orders</h3><p>A 30 s or 1 min forecast with IC 0.04 to 0.05 can decide when to send an order that has to be traded anyway, rather than standing alone.</p></div>
+</div>
+<aside>These are directions suggested by the results, not results themselves. The first two attack the cost side directly; the third uses the short-horizon signal where its cost is already paid, for example when working a larger order.</aside>
+</section>
+
+<section id="appendix" class="alt foot">
+<p class="eyebrow">APPENDIX</p>
+<h2>Other models, same 169 days and hours</h2>
+<table class="res">
+<tr><th style="width:14%">Horizon</th><th style="width:24%">Model</th><th style="width:9%;text-align:right">IC</th><th style="width:8%;text-align:right">t</th><th style="width:11%;text-align:right">Acc. lift</th><th style="width:12%;text-align:right">Edge, bps</th><th style="width:11%;text-align:right">Cost, bps</th><th style="width:11%;text-align:right">Coverage</th></tr>
+<tr class="h30"><td>30 s</td><td>elastic net</td><td>0.053</td><td>60</td><td>0.000</td><td>0.63</td><td>6.70</td><td>0.094</td></tr>
+<tr class="h30"><td>30 s</td><td>order book imbalance ridge</td><td>0.046</td><td>54</td><td>0.000</td><td>0.27</td><td>3.57</td><td>0.077</td></tr>
+<tr class="h30"><td>30 s</td><td>TCN</td><td>0.042</td><td>39</td><td>−0.001</td><td>0.49</td><td>6.37</td><td>0.076</td></tr>
+<tr class="h5m"><td>5 min</td><td>MLP</td><td>0.000</td><td>0.8</td><td>0.000</td><td>−0.10</td><td>4.73</td><td>−0.022</td></tr>
+<tr class="h5m"><td>5 min</td><td>logit ridge</td><td>−0.009</td><td>−2.1</td><td>−0.001</td><td>−0.18</td><td>4.77</td><td>−0.039</td></tr>
+</table>
+<p class="tablenote">Code and results: github.com/arnavahuja/hft-forecast-ieor4511, folder common_run_2024 (shared scoring, per-stock, tail and same-window analysis, charts) and backend/hft_forecast/ml/horizons/h30s/us_2024 (30 s pipeline).</p>
+<p class="source">30 s run: 8 expanding folds, protocol us-30s-2024-v1, trained on an NVIDIA L4 GPU with HPML credits.</p>
+<aside>All raw outputs are in the team bucket gs://hftf-capstone-1109-taq: the 30 second run under runs/h30s_us_full_2024_gpu_20261205T0337Z, the 1 minute runs under runs/common_h1m_*, the 5 minute runs under runs/common_h5m_2024, and these results under runs/common_cross_horizon_2024. The README in common_run_2024 lists the commands that rebuild every number in this deck.</aside>
+</section>
+
+</div>
+<div id="spk"></div>
+<div id="bar"><button id="prev" aria-label="Previous slide">&larr;</button><span id="n"></span><button id="next" aria-label="Next slide">&rarr;</button>
+<button id="nb">Notes (N)</button><button id="fs">Full screen (F)</button></div>
+<script>const S=[...document.querySelectorAll('#stage > section')], st=document.getElementById('stage'), n=document.getElementById('n'), nt=document.getElementById('spk');
+let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${k}) translate(-50%,-50%)`;st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform=`translate(-50%,-50%) scale(${k})`;st.style.transformOrigin='center'}
+function go(j){i=Math.max(0,Math.min(S.length-1,j));S.forEach((s,k)=>s.classList.toggle('on',k===i));n.textContent=(i+1)+' / '+S.length;
+ const a=S[i].querySelector('aside');nt.textContent=a?a.textContent:'';history.replaceState(null,'','#'+(i+1))}
+addEventListener('resize',fit);addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);
+ else if(e.key==='n'||e.key==='N')document.body.classList.toggle('shownotes');else if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.()});
+st.addEventListener('click',e=>go(e.clientX<innerWidth/3?i-1:i+1));
+document.getElementById('prev').onclick=()=>go(i-1);document.getElementById('next').onclick=()=>go(i+1);
+document.getElementById('nb').onclick=()=>document.body.classList.toggle('shownotes');
+document.getElementById('fs').onclick=()=>document.documentElement.requestFullscreen?.();
+fit();go(i);</script></body></html>
