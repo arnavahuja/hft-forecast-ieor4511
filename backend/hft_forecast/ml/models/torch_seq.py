@@ -72,6 +72,9 @@ class TorchSeqParams(PluginParams):
         description="Give every instrument its own direction and magnitude weights instead of "
         "one shared pair. Needs the `instrument` feature set in the config",
     )
+    device: str = Field(
+        "auto", description="cpu, cuda, or auto: cuda when a GPU is visible, else cpu"
+    )
 
 
 def build_module(params: TorchSeqParams, n_features: int, n_names: int = 1) -> Any:
@@ -235,11 +238,23 @@ class TorchSeq(Forecaster):
         self._clock = -1
         self._code = -1
         self._codes: FloatArray = np.zeros(0)
+        self._device: Any = None
 
     @property
     def _conditions(self) -> bool:
         """Whether this configuration needs to know which instrument a row belongs to."""
         return bool(self.params.stock_embedding) or self.params.per_name_head
+
+    def _torch_device(self) -> Any:
+        """The device the network runs on, resolved once per model."""
+        import torch
+
+        if self._device is None:
+            wanted = self.params.device
+            if wanted == "auto":
+                wanted = "cuda" if torch.cuda.is_available() else "cpu"
+            self._device = torch.device(wanted)
+        return self._device
 
     def _prepare(self, x: FloatArray, y_ret: FloatArray) -> tuple[Any, Any]:
         """Record the standardisation and return the window index and mask.
@@ -275,9 +290,9 @@ class TorchSeq(Forecaster):
         import torch
 
         if self._code < 0 or len(self._codes) == 0:
-            return torch.zeros(len(rows), dtype=torch.int64)
+            return torch.zeros(len(rows), dtype=torch.int64, device=self._torch_device())
         found = np.searchsorted(self._codes, x[rows, self._code])
-        return torch.from_numpy(np.clip(found, 0, len(self._codes) - 1).astype(np.int64))
+        return torch.from_numpy(np.clip(found, 0, len(self._codes) - 1).astype(np.int64)).to(self._torch_device())
 
     def _windows(self, x: FloatArray) -> tuple[Any, Any]:
         """Window index and mask, from the clock feature or from the row order."""
@@ -299,7 +314,7 @@ class TorchSeq(Forecaster):
             # identity is not a predictor: it reaches the model as an embedding index, never
             # as a column the encoder could fit a slope to
             window = np.delete(window, self._code, axis=2)
-        return torch.from_numpy(np.nan_to_num(window).astype(np.float32))
+        return torch.from_numpy(np.nan_to_num(window).astype(np.float32)).to(self._torch_device())
 
     def _n_in(self, x: FloatArray) -> int:
         """Encoder input width: the design matrix less the instrument code, if present."""
@@ -335,9 +350,11 @@ class TorchSeq(Forecaster):
         # batches rather than an error
         batch_size = min(p.batch_size, len(train_rows))
 
-        self._model = build_module(p, self._n_in(x), max(len(self._codes), 1))
+        device = self._torch_device()
+        self._model = build_module(p, self._n_in(x), max(len(self._codes), 1)).to(device)
         target = torch.from_numpy(((y_ret - self._y_mean) / self._y_std).astype(np.float32))
         classes = torch.from_numpy(np.searchsorted(np.array(CLASSES), y_dir).astype(np.int64))
+        target, classes = target.to(device), classes.to(device)
         optimizer = torch.optim.AdamW(
             self._model.parameters(), lr=p.learning_rate, weight_decay=p.weight_decay
         )
@@ -402,8 +419,8 @@ class TorchSeq(Forecaster):
                 logits, y_hat = self._model(
                     self._batch(x, rows, index, valid), self._names(x, rows)
                 )
-                probabilities[rows] = torch.softmax(logits, dim=1).numpy()
-                predicted[rows] = y_hat.numpy() * self._y_std + self._y_mean
+                probabilities[rows] = torch.softmax(logits, dim=1).cpu().numpy()
+                predicted[rows] = y_hat.cpu().numpy() * self._y_std + self._y_mean
         return probabilities, predicted
 
     def state_dict(self) -> dict[str, Any]:
@@ -412,7 +429,7 @@ class TorchSeq(Forecaster):
             return {}
         return {
             "encoder": self.params.encoder,
-            "weights": self._model.state_dict(),
+            "weights": {k: v.cpu() for k, v in self._model.state_dict().items()},
             "x_mean": self._x_mean,
             "x_std": self._x_std,
             "y_mean": self._y_mean,
