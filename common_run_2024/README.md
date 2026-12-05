@@ -31,6 +31,9 @@ came out as no trade, and the one that traded lost $0.77 out of sample.
 `deck/index.html` is the results deck (13 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
 https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html
 
+`deck/HFT_cross_horizon_results.pptx` is the same deck as an editable PowerPoint (opens in Google Slides
+and Canva), with the speaker notes.
+
 ## What is here
 
 | Path | What it is |
