@@ -105,6 +105,8 @@ table.res tr.hd { background: var(--paper2); }
 .btcol .btbig { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 600; color: var(--accent); line-height: 1; margin-top: 12px; }
 .tabletitle { font-size: 26px; font-weight: 600; color: var(--ink); }
 table.res.bt { width: 832px; margin-top: 16px; }
+.btrow.rp { grid-template-columns: 600px 1fr; }
+table.res.bt.xl { width: 992px; font-size: 24px; }
 </style></head>
 <body><div id="stage">
 <section id="cover" data-transition="fade">
@@ -235,6 +237,42 @@ table.res.bt { width: 832px; margin-top: 16px; }
 </div>
 <p class="source">The one trade decision (LightGBM, B, fold 1, 3 bps) made 15 round trips on its test days and lost $0.77. Capital: $10,000 per stock, 40 stocks; net return is the average per fold.</p>
 <aside>This is the 30 second group’s own protocol (us-30s-2024-v1), run on the full 2024 data. Four models (ridge_D, elastic net, LightGBM, TCN), three strategies and eight folds give 96 threshold decisions. Every threshold with a meaningful number of trades lost money after the spread and fees in validation, so the protocol declined to trade. Only at 5 bps did one model show a tiny positive result, on 32 round trips across all folds, below the 20 round trip minimum in most folds. The single fold that did trade lost $0.77 out of sample. This matches the coverage result: the edge is about a tenth of the cost of crossing the spread.</aside>
+</section>
+
+<section id="replay" class="foot">
+<p class="eyebrow">EXECUTION REPLAY: ALL THREE HORIZONS</p>
+<h2>Replayed trade by trade against real quotes, no model makes money after costs</h2>
+<div class="btrow rp">
+<div class="btcol">
+<h3>How it trades</h3>
+<p>Rushil’s Execution Lab, extended to 30 s and 5 min. Every horizon, for each name: trade only if the forecast beats the spread plus fees plus a 0.5 bps buffer.</p>
+<p>Fill at the next 5 s quote at the ask or bid (at most 25% of the size shown), hold one horizon, close the same way.</p>
+<p class="btbig">0 of 6</p>
+<p>models make money. Gross can be positive (5 min GRU <b>+$1,579</b>), but the spread takes all of it.</p>
+</div>
+<div>
+<p class="tabletitle">Lab default costs, 169 days, 40 names, 100 shares a trade</p>
+<table class="res bt xl">
+<tr class="hd"><th style="width:12%">Horizon</th><th style="width:20%">Model</th><th style="width:14%;text-align:right">Trades</th><th style="width:18%;text-align:right">Gross</th><th style="width:18%;text-align:right">Spread + fees</th><th style="width:18%;text-align:right">Net</th></tr>
+<tr class="h30"><td>30 s</td><td>ridge_D</td><td>1</td><td>+$0.88</td><td>$1.02</td><td>−$0.15</td></tr>
+<tr class="h30"><td>30 s</td><td>LightGBM</td><td>0</td><td>$0</td><td>$0</td><td>$0</td></tr>
+<tr class="h1m"><td>1 min</td><td>logit ridge</td><td>14</td><td>+$22</td><td>$111</td><td>−$89</td></tr>
+<tr class="h1m"><td>1 min</td><td>GRU</td><td>4,970</td><td>−$454</td><td>$9,047</td><td>−$9,501</td></tr>
+<tr class="h5m"><td>5 min</td><td>GRU</td><td>680</td><td>+$1,579</td><td>$3,008</td><td>−$1,429</td></tr>
+<tr class="h5m"><td>5 min</td><td>LightGBM</td><td>3,569</td><td>+$2,249</td><td>$11,317</td><td>−$9,068</td></tr>
+</table>
+</div>
+</div>
+<p class="source">Lab defaults: $0.003 a share and a 0.5 bps buffer. With no fees and no buffer more forecasts pass and every model loses more (−$67 to −$86,388). Gross values the same trades at the midpoint with no fees.</p>
+<aside>This is Rushil’s Execution Lab, which he built for the 1 minute model, extended to all three horizons. It replays each model’s saved out-of-sample forecasts against the real quotes, one name at a time. Every horizon, if the forecast is bigger than that moment’s spread plus fees plus half a basis point, it sends a market order. The order fills at the next 5 second quote at the ask or the bid, is held for one horizon and is closed the same way. Over 169 days and 40 names, no model ends up making money. The 30 second models almost never trade: their forecasts are about 0.1 basis points against a hurdle of about 3. The 5 minute models trade more and can even make money before costs, the GRU about $1,600, but crossing the spread costs about $3,000, so it ends down $1,400. Removing fees altogether only lets more losing trades through. This is the coverage result again, now as dollars.</aside>
+</section>
+
+<section id="lab" class="foot">
+<p class="eyebrow">EXECUTION LAB: TRY IT</p>
+<h2>Pick a horizon, model and day and watch the forecasts meet the spread</h2>
+<img class="wide" src="../results/charts/execution_lab.png" alt="Execution Lab dashboard for the 5 minute GRU. Cards: on its busiest day, 18 July 2024, 37 trades, net minus $580.59, gross minus $508.51, $72.07 of spread and fees; over all 169 days net minus $1,429.02. Left chart: the median forecast each day stays between 0.1 and 0.6 bps while the median cost hurdle sits between 3 and 4.9 bps. Right chart: cumulative gross P&amp;L ends around plus $1,500 while net P&amp;L ends around minus $1,400." style="width:1664px;height:557px;object-fit:contain;align-self:center;margin-top:36px">
+<p class="source">hft-ihlh27elxq-uc.a.run.app: all 14 models, every test day, replayed live. The public view hides prices (WRDS license); the team view with the bid and ask chart needs a Columbia sign-in.</p>
+<aside>The same engine is online. You pick a horizon, one of that group’s models and a test day, and it shows the precomputed results for that day and for the whole period, or replays the day live. This is the 5 minute GRU. On the left, the typical forecast each day, in color, against the cost it has to beat, in grey: the forecast never gets close. On the right, cumulative profit before costs in grey and after costs in color: the gap between them is the spread and fees. The public link hides prices because of the WRDS license; the team version, behind Columbia sign-in, also shows the bid, ask and every fill.</aside>
 </section>
 
 <section id="samewindow" class="foot">

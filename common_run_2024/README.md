@@ -34,9 +34,18 @@ half hour of the day covers more than 0.11 of its cost (the biggest forecasts co
 when spreads are widest). On every day each group tested (211 days at 1 min, 212 at 5 min) the answer is
 the same: 1 min logit ridge coverage 0.076 (95% interval 0.071 to 0.080), 5 min intervals still include zero.
 
+Rushil's Execution Lab, extended to all three horizons (`execution_lab/`), replays every model's saved
+forecasts trade by trade against the real quotes: trade only when the forecast beats the spread plus fees
+plus 0.5 bps, fill at the next 5 s quote at the ask or bid, hold one horizon. Over the 169 days and 40 names
+no main model makes money at the Lab's default costs ($0.003 a share): 30 s ridge_D trades once (net
+-$0.15) and LightGBM never; 1 min logit ridge -$89 on 14 trades, GRU -$9,501 on 4,970; 5 min GRU -$1,429
+on 680 trades (+$1,579 before costs) and LightGBM -$9,068 on 3,569. With no fees and no buffer every model
+loses more. The dashboard is online at https://hft-ihlh27elxq-uc.a.run.app (public, prices hidden under
+the WRDS license); the team view with the bid and ask chart is behind Columbia sign-in.
+
 ## Slides
 
-`deck/index.html` is the results deck (18 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
+`deck/index.html` is the results deck (20 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
 https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html
 
 `deck/HFT_cross_horizon_results.pptx` is the same deck as an editable PowerPoint (opens in Google Slides
@@ -57,6 +66,8 @@ and Canva), with the speaker notes.
 | `analysis/oos_tod.py` | the top 10% cut set from the month before (out of sample), and IC, cost and coverage by half hour |
 | `results/robustness` | `monthly.csv`, `gated.csv`, `bootstrap.csv` from `robustness.py`; `oos_cut.csv`, `time_of_day.csv` from `oos_tod.py` |
 | `results/robustness_all` | the same files on every day each group tested (`--all-days`) |
+| `execution_lab/` | Rushil's Execution Lab at 30 s, 1 min and 5 min: replay of every model on every common day, and the dashboard (see its README) |
+| `results/execution_lab` | `summary.csv` and per model and cost setting `days.csv` (one row per day) from `execution_lab/replay_all.py` |
 | `results/h30s_backtest` | the 30 s group's backtest summary on full 2024 (protocol us-30s-2024-v1) |
 
 The 30 s pipeline itself (the code from the 30 s group plus our 2024 configs and VM scripts) is in
