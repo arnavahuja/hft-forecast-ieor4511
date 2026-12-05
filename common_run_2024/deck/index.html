@@ -294,12 +294,20 @@ table.res.bt { width: 832px; margin-top: 16px; }
 <aside>This tests the idea of trading only when the forecast is big enough to pay for the spread. The forecasts are tiny compared with the spread, so the rule almost never fires: ridge_D never clears its cost in 2.4 million rows. Halving the hurdle produces more trades, and they all lose money after costs. The models were trained to predict the direction of small moves, not moves larger than the spread, which is why the next idea is to train on returns net of the current spread.</aside>
 </section>
 
+<section id="timeofday" class="foot">
+<p class="eyebrow">ROBUSTNESS: TIME OF DAY</p>
+<h2>The biggest forecasts come right after the open, when spreads are widest; no half hour pays</h2>
+<img class="wide" src="../results/charts/time_of_day.png" alt="Three line charts by half hour from 9:30 to 16:00 ET. Left, rank IC: 30 seconds ridge_D is 0.025 from 9:30 to 10:00 and 0.043 to 0.056 the rest of the day; 1 minute logit ridge rises from 0.031 at 10:00 to 0.057 at 12:30 and falls to 0.019 in the last half hour; 5 minute GRU stays between minus 0.013 and 0.020. Middle, round-trip cost of the top 10%: 30 seconds falls from 11.8 bps at 9:30 to about 6 bps by midday, 1 minute from 11.2 to 6.8, 5 minutes from 5.9 to 4.2. Right, coverage of the top 10% within each half hour: 30 seconds between 0.065 and 0.107, 1 minute between 0.056 and 0.102, 5 minutes swinging between minus 0.38 and 0.20." style="width:1700px;height:560px;object-fit:contain;align-self:center">
+<p class="source">Same 169 days, every half hour from 9:30 (the shaded slot is outside the headline window; only the 30 s data starts before 10:00). Best half hour: 0.107 (30 s, 11:00), 0.102 (1 min, 12:30). The 5 min line is noise around zero.</p>
+<aside>This answers whether some part of the day pays, for example the open, when prices move most. The model is most confident right after the open: 22% of ridge_D’s top 10% forecasts fall between 9:30 and 10:00, but that is also when the signal is weakest (IC 0.025) and the spread is widest (11.8 bps round trip for those trades). Through the rest of the day the 30 second and 1 minute models cover between 0.06 and 0.11 of their cost in every half hour. No time of day comes close to break even.</aside>
+</section>
+
 <section id="notes" class="alt">
 <p class="eyebrow">METHOD NOTES</p>
 <h2>What to know before quoting these numbers</h2>
 <div class="notes">
 <div class="note"><h3>Taker costs</h3><p>Every trade crosses the full spread in and out. Passive (limit order) fills would change the economics and are not modelled.</p></div>
-<div class="note"><h3>Top 10% is a diagnostic</h3><p>The cut uses the whole test period’s forecasts, so it measures the signal’s size rather than a rule you could trade live.</p></div>
+<div class="note"><h3>Top 10% cut</h3><p>It is set over the whole test period. Setting each month’s cut from the month before gives the same coverage: 0.097 vs 0.098 (30 s), 0.074 vs 0.077 (1 min).</p></div>
 <div class="note"><h3>30 s accuracy lift</h3><p>The 30 s models are regressions; under the 1 bp dead zone they nearly always predict flat, so their lift is near zero by construction.</p></div>
 <div class="note"><h3>1 min spreads</h3><p>Joined from the 5 second quote bars the 1 min data was built from. They reproduce the group’s own costs (8.558 and 6.446 bps) exactly.</p></div>
 <div class="note"><h3>One TCN glitch</h3><p>13 TCN forecasts for TMO on July 9, 2024 blew up (up to +3,470%). They are kept and do not move the totals.</p></div>
@@ -333,6 +341,20 @@ table.res.bt { width: 832px; margin-top: 16px; }
 <p class="tablenote">Code and results: github.com/arnavahuja/hft-forecast-ieor4511, folder common_run_2024 (shared scoring, per-stock, tail and same-window analysis, charts) and backend/hft_forecast/ml/horizons/h30s/us_2024 (30 s pipeline).</p>
 <p class="source">30 s run: 8 expanding folds, protocol us-30s-2024-v1, trained on an NVIDIA L4 GPU with HPML credits.</p>
 <aside>All raw outputs are in the team bucket gs://hftf-capstone-1109-taq: the 30 second run under runs/h30s_us_full_2024_gpu_20261205T0337Z, the 1 minute runs under runs/common_h1m_*, the 5 minute runs under runs/common_h5m_2024, and these results under runs/common_cross_horizon_2024. The README in common_run_2024 lists the commands that rebuild every number in this deck.</aside>
+</section>
+
+<section id="qa" class="alt">
+<p class="eyebrow">BACKUP: LIKELY QUESTIONS</p>
+<h2>Short answers to what reviewers usually ask</h2>
+<div class="notes">
+<div class="note"><h3>Is it the fees or the spread?</h3><p>Mostly the spread. With no spread, the 0.65 bps edge still covers only half of the 1.288 bps fees. With no fees, coverage is 0.12 at 30 s and 0.09 at 1 min.</p></div>
+<div class="note"><h3>Is a t of 58 inflated by millions of rows?</h3><p>No. Rows do not overlap (one per stock every 30 s, 1 min or 5 min), and t comes from the 169 daily ICs, not from the row count.</p></div>
+<div class="note"><h3>Does the top 10% cut look ahead?</h3><p>Setting each month’s cut from the month before gives the same coverage: 0.097 vs 0.098 (30 s) and 0.074 vs 0.077 (1 min).</p></div>
+<div class="note"><h3>Is the open or the close better?</h3><p>The open has the biggest forecasts, but the widest spreads (11.8 bps for the 30 s top 10%) and the weakest IC. No half hour covers more than 0.11.</p></div>
+<div class="note"><h3>Would more days change it?</h3><p>On every day each group tested (211 at 1 min, 212 at 5 min): logit ridge 0.076 (0.071 to 0.080), IC positive in all 10 months; 5 min intervals still include zero.</p></div>
+<div class="note"><h3>Bigger orders, or limit orders?</h3><p>Bigger orders pay more than the quoted spread, so coverage can only fall. Limit orders that earn the spread could change the answer; testing them needs queue data we do not have.</p></div>
+</div>
+<aside>Backup slide for questions. The fee and spread split uses the 30 second ridge_D numbers: 0.65 bps of edge, 5.38 bps of spread and 1.288 bps of fees; at 1 minute it is 0.67 bps against 7.44 bps of spread. The look-ahead check covers June to December, since May has no earlier month in the common sample. The extra days for 1 minute and 5 minutes are March and April 2024; the 30 second test window is already the 169 common days. More days would only narrow intervals that are already far below 1.0: the 30 second and 1 minute intervals are about plus or minus 0.005 wide.</aside>
 </section>
 
 </div>

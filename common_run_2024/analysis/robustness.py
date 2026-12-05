@@ -1,7 +1,7 @@
 """Three robustness checks on the common sample (same 169 days, 10:00 to 15:53 ET).
 
     python robustness.py --h30s oos_predictions.parquet --h1m lr.parquet,gru.parquet --bars5s DIR \
-        --h5m run_dir[,run_dir...] OUT_DIR [--fees-bps 1.288] [--reps 2000]
+        --h5m run_dir[,run_dir...] OUT_DIR [--fees-bps 1.288] [--reps 2000] [--all-days]
 
 Rows, forecasts and costs are the ones per_name_breakeven.py uses (forecasts are log return forecasts
 at every horizon, cost is the full quoted spread plus fees, all in bps). For the main models it writes:
@@ -11,6 +11,8 @@ at every horizon, cost is the full quoted spread plus fees, all in bps). For the
     cost (k = 1 is "the forecast beats the spread plus fees"); trades, gross, cost, net and coverage
   * bootstrap.csv: 95% intervals for the top 10% gross edge, cost and coverage from resampling whole
     days (the top 10% cut is fixed at the full-sample value; each draw re-weights the days)
+
+--all-days keeps every day each horizon tested (its own window) instead of only the common days.
 """
 import argparse
 from pathlib import Path
@@ -26,11 +28,11 @@ MODELS = {"30s": ["ridge_D", "lightgbm"], "1min": ["logit_ridge@1.0.0", "torch_s
 K = (1.0, 0.5, 0.25)
 
 
-def common(df):
+def common(df, all_days=False):
     days = None
     for (_,), g in df.group_by("horizon"):
         d = set(g["day"].unique().to_list())
-        days = d if days is None else days & d
+        days = d if days is None else (d | days if all_days else d & days)
     return df.filter(pl.col("day").is_in(sorted(days)) & pl.col("sec").is_between(1800, 22980)), len(days)
 
 
@@ -57,12 +59,14 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--fees-bps", type=float, default=1.288)
     ap.add_argument("--reps", type=int, default=2000)
+    ap.add_argument("--all-days", action="store_true",
+                    help="use every day each horizon tested (its own window) instead of the common days")
     a = ap.parse_args()
     keep = [m for v in MODELS.values() for m in v]
     df = pl.concat([h30s(a.h30s), h1m(a.h1m.split(","), a.bars5s), h5m(a.h5m.split(","))])
     df = df.filter(pl.col("yhat").is_finite() & pl.col("y").is_finite())
-    df, ndays = common(df)
-    print("common days:", ndays)
+    df, ndays = common(df, a.all_days)
+    print("days:", ndays)
     df = df.filter(pl.col("model").is_in(keep)).with_columns(
         (pl.col("spread") + a.fees_bps).alias("cost"), pl.col("day").str.slice(0, 7).alias("month"))
     rng = np.random.default_rng(7)

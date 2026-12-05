@@ -28,11 +28,15 @@ came out as no trade, and the one that traded lost $0.77 out of sample.
 
 The result is stable: the 30 s and 1 min IC is positive in all 8 months, no model's 95% day-bootstrap
 interval for coverage reaches 0.15, and trading only when the forecast beats the row's own spread plus
-fees almost never fires (ridge_D: 0 of 2.4 M rows).
+fees almost never fires (ridge_D: 0 of 2.4 M rows). Two more checks agree: setting each month's top 10%
+cut from the month before gives the same coverage (0.097 vs 0.098 at 30 s, 0.074 vs 0.077 at 1 min), and no
+half hour of the day covers more than 0.11 of its cost (the biggest forecasts come right after the open,
+when spreads are widest). On every day each group tested (211 days at 1 min, 212 at 5 min) the answer is
+the same: 1 min logit ridge coverage 0.076 (95% interval 0.071 to 0.080), 5 min intervals still include zero.
 
 ## Slides
 
-`deck/index.html` is the results deck (16 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
+`deck/index.html` is the results deck (18 slides, arrow keys to move, N for speaker notes, F for full screen). View it in a browser at
 https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html
 
 `deck/HFT_cross_horizon_results.pptx` is the same deck as an editable PowerPoint (opens in Google Slides
@@ -50,7 +54,9 @@ and Canva), with the speaker notes.
 | `results/charts` | chart PNGs and `best_by_horizon.csv` |
 | `results/h30s_shared` | the 30 s predictions scored with the shared metrics (`score_h30s_shared.py`) |
 | `analysis/robustness.py`, `analysis/robust_charts.py` | month by month IC and coverage, trading only when the forecast beats the row's own cost, and 95% day-bootstrap intervals for coverage |
-| `results/robustness` | `monthly.csv`, `gated.csv`, `bootstrap.csv` from `robustness.py` |
+| `analysis/oos_tod.py` | the top 10% cut set from the month before (out of sample), and IC, cost and coverage by half hour |
+| `results/robustness` | `monthly.csv`, `gated.csv`, `bootstrap.csv` from `robustness.py`; `oos_cut.csv`, `time_of_day.csv` from `oos_tod.py` |
+| `results/robustness_all` | the same files on every day each group tested (`--all-days`) |
 | `results/h30s_backtest` | the 30 s group's backtest summary on full 2024 (protocol us-30s-2024-v1) |
 
 The 30 s pipeline itself (the code from the 30 s group plus our 2024 configs and VM scripts) is in
@@ -87,5 +93,10 @@ The robustness checks take the same inputs:
 ```bash
 python analysis/robustness.py --h30s oos_predictions.parquet --h1m lr.parquet,gru.parquet --bars5s BARS5S \
     --h5m h5m_run_base,h5m_run_gru,h5m_run_lgbm,h5m_run_mlp results/robustness
+python analysis/oos_tod.py --h30s oos_predictions.parquet --h1m lr.parquet,gru.parquet --bars5s BARS5S \
+    --h5m h5m_run_base,h5m_run_gru,h5m_run_lgbm,h5m_run_mlp results/robustness
 python analysis/robust_charts.py results/robustness results/charts
 ```
+
+Add `--all-days` to `robustness.py` and `oos_tod.py` (output `results/robustness_all`) to use every day each
+group tested instead of the common days.

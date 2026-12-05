@@ -4,6 +4,8 @@
 
 monthly.png: IC and top 10% coverage by month for the best model at each horizon.
 bootstrap.png: coverage with its 95% day-bootstrap interval for every main model, against break even.
+time_of_day.png: IC, top 10% cost and coverage by half hour for the best model at each horizon
+(only if oos_tod.py has written time_of_day.csv into ROBUST_DIR).
 """
 import sys
 from pathlib import Path
@@ -78,4 +80,28 @@ ax.set_xlabel("coverage = top 10% gross edge / round-trip cost, with 95% interva
 ax.xaxis.grid(True, color=GRID)
 ax.set_axisbelow(True)
 save(fig, "bootstrap.png")
+
+if (AN / "time_of_day.csv").exists():
+    t = pd.read_csv(AN / "time_of_day.csv")
+    slots = sorted(t.slot.unique())
+    x = {s: i for i, s in enumerate(slots)}
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5.4))
+    panels = (("ic", "rank IC"), ("top10_cost_bps", "round-trip cost of the top 10%, bps"),
+              ("top10_coverage", "coverage (top 10% within the half hour)"))
+    for ax, (col, title) in zip(axes, panels):
+        for h in ORDER:
+            d = t[(t.horizon == h) & (t.model == BEST[h])].sort_values("slot")
+            ax.plot([x[s] for s in d.slot], d[col], color=COL[h], lw=2.5, marker="o", ms=7,
+                    markeredgecolor=BG, markeredgewidth=2, label=f"{h} {NAME[BEST[h]]}")
+        ax.axvspan(-0.5, 0.5, color=GRID, alpha=0.6, lw=0)
+        ax.axhline(0, color=INK2, lw=1)
+        ax.set_xticks(range(0, len(slots), 2), [slots[i] for i in range(0, len(slots), 2)])
+        ax.set_xlim(-0.5, len(slots) - 0.5)
+        ax.yaxis.grid(True, color=GRID)
+        ax.set_axisbelow(True)
+        ax.set_title(title, loc="left", color=INK, fontsize=16)
+    axes[0].text(0, axes[0].get_ylim()[1], "before\n10:00", ha="center", va="top", fontsize=12, color=INK2)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, fontsize=14,
+               bbox_to_anchor=(0.5, 1.03))
+    save(fig, "time_of_day.png")
 print("wrote", OUT)
