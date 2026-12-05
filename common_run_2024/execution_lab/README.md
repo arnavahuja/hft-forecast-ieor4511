@@ -41,9 +41,12 @@ trade.
 | 5 min | GRU | 680 | +$1,578.67 | $3,007.70 | -$1,429.02 |
 | 5 min | LightGBM | 3,569 | +$2,249.29 | $11,317.14 | -$9,067.85 |
 
-With no fees and no buffer more forecasts pass and every model loses more (-$66.50 to -$86,387.84). The other
-trained models (30 s elastic net, TCN, OBI ridge; 5 min logit ridge, MLP) and the last-return baseline are in
-`../results/execution_lab/summary.csv` too.
+With no fees and no buffer more forecasts pass and every model loses more (-$66.50 to -$86,387.84).
+
+The other trained models do no better at the Lab defaults: 30 s elastic net and OBI ridge never trade, 30 s TCN
+nets -$4,504.06 (+$704.65 gross), 5 min logit ridge -$3,308.43 and 5 min MLP -$2,372.75. The last-return
+baseline trades all the time and loses $423,090 (5 min) to $1,324,053 (1 min). All 14 models, at both cost
+settings, are in `../results/execution_lab/summary.csv`.
 
 ## Run it
 
