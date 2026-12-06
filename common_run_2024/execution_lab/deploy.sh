@@ -2,14 +2,15 @@
 # Deploy the three-horizon Execution Lab to Cloud Run.
 #   ./deploy.sh VISUALIZER_DIR TAPES_DIR QUOTES_BY_DAY_DIR RESULTS_DIR [user:a@columbia.edu ...]
 # RESULTS_DIR is replay_all.py's output (summary.csv and one folder of days.csv per model and setting).
-#   PUBLIC=1 ./deploy.sh ...   (public view, no sign-in, service "hft")
-# The quotes are licensed WRDS data. The full view is behind Google sign-in (IAP): only the accounts
-# given here and the project owner can open it. The public view (XLAB_PUBLIC=1) never sends a price
-# to the browser, so it can be open to anyone.
+#   PUBLIC=1 ./deploy.sh ...                (no sign-in, service "hft", prices hidden: XLAB_PUBLIC=1)
+#   PUBLIC=1 SHOW_PRICES=1 ./deploy.sh ...  (no sign-in, with the bid, ask and fills)
+# The quotes are licensed WRDS data. The team view is behind Google sign-in (IAP): only the accounts
+# given here and the project owner can open it. With prices hidden, no price ever reaches the browser.
 set -euo pipefail
 PROJECT=${PROJECT:-hftf-capstone-1109}
 REGION=${REGION:-us-central1}
 PUBLIC=${PUBLIC:-0}
+SHOW_PRICES=${SHOW_PRICES:-0}
 if [ "$PUBLIC" = 1 ]; then SERVICE=${SERVICE:-hft}; else SERVICE=${SERVICE:-execution-lab}; fi
 LAB=$1 TAPES=$2 QUOTES=$3 RESULTS=$4
 shift 4
@@ -30,7 +31,12 @@ find "$CTX" -name __pycache__ -prune -exec rm -rf {} +
 COMMON=(--source "$CTX" --project "$PROJECT" --region "$REGION" --memory 2Gi --cpu 2 --timeout 3600
         --min-instances 0 --max-instances 2 --concurrency 10 --quiet)
 if [ "$PUBLIC" = 1 ]; then
-    gcloud run deploy "$SERVICE" "${COMMON[@]}" --allow-unauthenticated --set-env-vars XLAB_PUBLIC=1
+    # The page is also served through Firebase Hosting (hft-lab.web.app), which cannot proxy WebSockets,
+    # so the browser opens the replay stream on the service's own run.app host.
+    WS_HOST=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+        --format 'value(status.url)' 2>/dev/null | sed 's#^https://##')
+    gcloud run deploy "$SERVICE" "${COMMON[@]}" --allow-unauthenticated \
+        --set-env-vars "XLAB_PUBLIC=$([ "$SHOW_PRICES" = 1 ] && echo 0 || echo 1)${WS_HOST:+,XLAB_WS_HOST=$WS_HOST}"
     gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)'
     exit 0
 fi

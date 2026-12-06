@@ -46,6 +46,8 @@ srv._prepare_replay = prepare
 # is ever sent to the browser (the WRDS license does not allow publishing them). It still shows the
 # forecasts, the cost hurdle, the trades and the P&L.
 PUBLIC = os.getenv("XLAB_PUBLIC") == "1"
+# XLAB_WS_HOST: when the page is served through a proxy without WebSocket support (Firebase Hosting on
+# hft-lab.web.app), the browser opens the replay stream on the Cloud Run host directly.
 
 
 class PublicEngine(srv.Engine):
@@ -78,7 +80,7 @@ def index():
 def info():
     return {"source": "WRDS TAQ NBBO, 5 s bars, 40 names, out-of-sample test days",
             "model": "pick a horizon, model and day", "config": lab.horizon_config().__dict__, "warnings": [],
-            "public": PUBLIC}
+            "public": PUBLIC, "ws_host": os.getenv("XLAB_WS_HOST")}
 
 
 @app.get("/days")

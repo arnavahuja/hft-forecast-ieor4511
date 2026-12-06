@@ -285,7 +285,7 @@ $('start').onclick = () => {
   resetReplay(); setRunning(true);
   $('status').textContent = 'Connecting…';
   let stopped = false;
-  const socket = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/replay');
+  const socket = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + ((baseInfo && baseInfo.ws_host) || location.host) + '/replay');
   ws = socket;
   socket.onopen = () => {
     if (ws !== socket || stopped) return;

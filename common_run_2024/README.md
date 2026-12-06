@@ -40,8 +40,8 @@ plus 0.5 bps, fill at the next 5 s quote at the ask or bid, hold one horizon. Ov
 no main model makes money at the Lab's default costs ($0.003 a share): 30 s ridge_D trades once (net
 -$0.15) and LightGBM never; 1 min logit ridge -$89 on 14 trades, GRU -$9,501 on 4,970; 5 min GRU -$1,429
 on 680 trades (+$1,579 before costs) and LightGBM -$9,068 on 3,569. With no fees and no buffer every model
-loses more. The dashboard is online at https://hft-ihlh27elxq-uc.a.run.app (public, prices hidden under
-the WRDS license); the team view with the bid and ask chart is behind Columbia sign-in.
+loses more. The dashboard, with the bid and ask chart and every fill, is online at
+https://hft-lab.web.app.
 
 ## Slides
 
