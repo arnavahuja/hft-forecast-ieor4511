@@ -368,6 +368,34 @@ table.res.bt.xl { width: 992px; font-size: 24px; }
 <aside>This answers whether some part of the day pays, for example the open, when prices move most. The model is most confident right after the open: 22% of ridge_D’s top 10% forecasts fall between 9:30 and 10:00, but that is also when the signal is weakest (IC 0.025) and the spread is widest (11.8 bps round trip for those trades). Through the rest of the day the 30 second and 1 minute models cover between 0.06 and 0.11 of their cost in every half hour. No time of day comes close to break even.</aside>
 </section>
 
+<section id="shi" class="foot">
+<p class="eyebrow">OCCUDO FEEDBACK: RICKY SHI, NOV 27</p>
+<h2>We tried all three suggestions: trade-level signing helps a little, longer windows do not</h2>
+<div class="btrow">
+<div class="btcol">
+<p><b>1. Longer return lookbacks.</b> Returns now go back 5 s, 1 min, 5 min and 30 min. A 15 min return added nothing (|IC| 0.002, against 0.115 for the 5 s return).</p>
+<p><b>2. Longer flow windows.</b> Order flow now runs out to 30 min and since the open. Weak at this horizon: buy/sell imbalance over 5 and 30 min has IC 0.018 and 0.006.</p>
+<p><b>3. Buyer- vs seller-initiated trades.</b> Every 2024 trade in 50 names signed on WRDS (Lee-Ready, EMO, tick and quote rules), checked against the raw trades.</p>
+<p class="btbig">81 of 84</p>
+<p>test days are better with trade-level signs, but the gain is too small to pay the spread.</p>
+</div>
+<div class="btcol">
+<p class="tabletitle">1 min IC by feature set, Sep to Dec 2024, 50 names</p>
+<table class="res bt">
+<tr class="hd"><th style="width:57%">Features</th><th style="width:11%;text-align:right">IC</th><th style="width:16%;text-align:right">Gain</th><th style="width:16%;text-align:right">Days better</th></tr>
+<tr><td>A. As configured (bar-level flow)</td><td style="text-align:right">0.147</td><td></td><td></td></tr>
+<tr><td>B. A without bar-level flow</td><td style="text-align:right">0.148</td><td>+0.0005</td><td>79%</td></tr>
+<tr><td>C. Trade-level signs in its place</td><td style="text-align:right">0.151</td><td>+0.0034</td><td>94%</td></tr>
+<tr class="h1m"><td><b>D. A plus trade-level signs</b></td><td style="text-align:right"><b>0.152</b></td><td><b>+0.0044</b></td><td><b>96%</b></td></tr>
+<tr><td>D, widest-spread third</td><td style="text-align:right">0.199</td><td>+0.0083</td><td>100%</td></tr>
+</table>
+<p>Used to time a 30 min order against TWAP, the forecast saves about 0.3 bps, with or without trade-level signs.</p>
+</div>
+</div>
+<p class="source">A separate test, not the common-run sample: least squares trained January to August 2024, scored September to December (84 days, 8.1 M rows, the same rows for every set). Gain and days better: paired daily IC difference against A. Code: PR #5.</p>
+<aside>Mr. Shi sent us three suggestions on our 1 minute feature list, and we tried all of them. First, longer return lookbacks: our returns now go back up to 30 minutes. A 15 minute return added nothing, so we dropped it. Second, longer windows on the flow features: order flow now runs out to 30 minutes and since the open, but at a 1 minute horizon those long windows are weak. Third, buyer versus seller initiated trades. Our original version only classified whole 5 second bars, and it turned out to add nothing. So we classified every single trade on WRDS, for 50 names over all of 2024, with the Lee-Ready, EMO, tick and quote rules, and checked the result against the raw trades. That gives a small but very steady gain: IC goes from 0.147 to 0.152, and it is better on 81 of the 84 test days and in every month. The gain is three times bigger in the widest-spread names, where each trade says the most. But it does not change the money: used to time a 30 minute order against TWAP, the forecast saves about 0.3 basis points either way. This was a separate test, with a linear model on 50 names, not part of the common run.</aside>
+</section>
+
 <section id="notes" class="alt">
 <p class="eyebrow">METHOD NOTES</p>
 <h2>What to know before quoting these numbers</h2>
