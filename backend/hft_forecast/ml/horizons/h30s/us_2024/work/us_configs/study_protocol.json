@@ -1,0 +1,167 @@
+{
+  "protocol_version": "us-30s-2024-v1",
+  "formal_fold_count": 8,
+  "horizon_seconds": 30,
+  "labels": {
+    "label_method": "time_weighted",
+    "quote_max_age_seconds": 5,
+    "window_alignment": "left_open_right_closed",
+    "return_type": "simple",
+    "label_window_seconds": 7
+  },
+  "evaluation": {
+    "spacing_seconds": 40,
+    "dead_zone": 0.0001,
+    "gross_threshold_bps": 1,
+    "hac_lag": 5,
+    "hac_min_valid_days": 20,
+    "min_stock_day_pairs": 5,
+    "ic_method": "pearson",
+    "classification_scheme": "ternary"
+  },
+  "features": {
+    "return_windows_seconds": [
+      60,
+      120,
+      300,
+      600,
+      900,
+      1800
+    ],
+    "behavior_windows_seconds": {
+      "ofi": [
+        600
+      ],
+      "norm_ofi": [
+        120,
+        600,
+        1800
+      ],
+      "rv": [
+        300,
+        900
+      ],
+      "spread_mean": [
+        120,
+        600
+      ],
+      "imbalance_mean": [
+        120,
+        600
+      ],
+      "quote_intensity": [
+        60,
+        300
+      ]
+    }
+  },
+  "backtest": {
+    "latency_ms": 100,
+    "holding_seconds": 30,
+    "liquidation_buffer_seconds": 35,
+    "shares_per_position": 1,
+    "capital_per_stock_usd": 10000.0,
+    "default_lot_shares": 100,
+    "lot_shares_by_ticker": {},
+    "annual_trading_days": 252,
+    "thresholds_bps": {
+      "A": [
+        0,
+        0.5,
+        1,
+        2,
+        3,
+        5
+      ],
+      "B": [
+        0,
+        0.5,
+        1,
+        2,
+        3,
+        5
+      ],
+      "C": [
+        0,
+        0.5,
+        1,
+        2
+      ]
+    },
+    "minimum_validation_round_trips": 20,
+    "allow_overnight": false
+  },
+  "fees": {
+    "sec31": [
+      {
+        "start": "2024-01-01",
+        "end": "2024-05-21",
+        "usd_per_million": 8.0
+      },
+      {
+        "start": "2024-05-22",
+        "end": "2024-12-31",
+        "usd_per_million": 27.8
+      }
+    ],
+    "taf_usd_per_share": 0.000166,
+    "taf_cap_usd": 8.3,
+    "additional_bps_per_side": 0.5
+  },
+  "seed": 73,
+  "dataset": {
+    "sessions": [
+      [
+        "09:30:00",
+        "16:00:00"
+      ]
+    ],
+    "session_overrides": {
+      "2024-07-03": [
+        [
+          "09:30:00",
+          "13:00:00"
+        ]
+      ],
+      "2024-11-29": [
+        [
+          "09:30:00",
+          "13:00:00"
+        ]
+      ],
+      "2024-12-24": [
+        [
+          "09:30:00",
+          "13:00:00"
+        ]
+      ]
+    },
+    "decision_step_seconds": 5,
+    "reference_tick_size": 0.01,
+    "quote_timestamp_resolution_seconds": 1e-09,
+    "market_timezone": "America/New_York",
+    "holidays": [
+      "2024-01-01",
+      "2024-01-15",
+      "2024-02-19",
+      "2024-03-29",
+      "2024-05-27",
+      "2024-06-19",
+      "2024-07-04",
+      "2024-09-02",
+      "2024-11-28",
+      "2024-12-25"
+    ],
+    "execution_quote_conditions": [
+      "R"
+    ]
+  },
+  "sampling": {
+    "training_step_seconds": 5
+  },
+  "models": {
+    "tcn": {
+      "sequence_length": 13
+    }
+  }
+}

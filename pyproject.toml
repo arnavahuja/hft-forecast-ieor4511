@@ -64,6 +64,10 @@ hft_forecast = ["py.typed", "templates/*.tmpl"]
 line-length = 100
 target-version = "py312"
 src = ["backend", "tests"]
+# One-shot study code kept so results can be reproduced, not imported by the package: the 30 s
+# group's 2024 pipeline and the common 2024 cross horizon scripts.
+extend-exclude = ["backend/hft_forecast/ml/horizons/h30s/us_2024", "common_run_2024"]
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "PL", "D"]
@@ -91,6 +95,8 @@ python_version = "3.12"
 strict = true
 mypy_path = "backend"
 packages = ["hft_forecast"]
+# the 30 s group's 2024 pipeline is study code, not part of the package
+exclude = ["backend/hft_forecast/ml/horizons/h30s/us_2024/"]
 plugins = ["pydantic.mypy"]
 # NumPy's stubs type most reductions (sum, mean, ...) as returning Any, which would force a
 # cast on nearly every numerical return. We keep every other --strict check.
