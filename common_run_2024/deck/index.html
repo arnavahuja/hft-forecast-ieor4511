@@ -245,13 +245,13 @@ table.res.bt.xl { width: 992px; font-size: 24px; }
 <div class="btrow rp">
 <div class="btcol">
 <h3>How it trades</h3>
-<p>Rushil’s Execution Lab, extended to 30 s and 5 min. Every horizon, for each name: trade only if the forecast beats the spread plus fees plus a 0.5 bps buffer.</p>
+<p>Our execution replay at 30 s, 1 min and 5 min. Every horizon, for each name: trade only if the forecast beats the spread plus fees plus a 0.5 bps buffer.</p>
 <p>Fill at the next 5 s quote at the ask or bid (at most 25% of the size shown), hold one horizon, close the same way.</p>
 <p class="btbig">0 of 6</p>
 <p>models make money. Gross can be positive (5 min GRU <b>+$1,579</b>), but the spread takes all of it.</p>
 </div>
 <div>
-<p class="tabletitle">Lab default costs, 169 days, 40 names, 100 shares a trade</p>
+<p class="tabletitle">Default costs, 169 days, 40 names, 100 shares a trade</p>
 <table class="res bt xl">
 <tr class="hd"><th style="width:12%">Horizon</th><th style="width:20%">Model</th><th style="width:14%;text-align:right">Trades</th><th style="width:18%;text-align:right">Gross</th><th style="width:18%;text-align:right">Spread + fees</th><th style="width:18%;text-align:right">Net</th></tr>
 <tr class="h30"><td>30 s</td><td>ridge_D</td><td>1</td><td>+$0.88</td><td>$1.02</td><td>−$0.15</td></tr>
@@ -263,8 +263,8 @@ table.res.bt.xl { width: 992px; font-size: 24px; }
 </table>
 </div>
 </div>
-<p class="source">Lab defaults: $0.003 a share and a 0.5 bps buffer. With no fees and no buffer more forecasts pass and every model loses more (−$67 to −$86,388). Gross values the same trades at the midpoint with no fees.</p>
-<aside>This is Rushil’s Execution Lab, which he built for the 1 minute model, extended to all three horizons. It replays each model’s saved out-of-sample forecasts against the real quotes, one name at a time. Every horizon, if the forecast is bigger than that moment’s spread plus fees plus half a basis point, it sends a market order. The order fills at the next 5 second quote at the ask or the bid, is held for one horizon and is closed the same way. Over 169 days and 40 names, no model ends up making money. The 30 second models almost never trade: their forecasts are about 0.1 basis points against a hurdle of about 3. The 5 minute models trade more and can even make money before costs, the GRU about $1,600, but crossing the spread costs about $3,000, so it ends down $1,400. Removing fees altogether only lets more losing trades through. This is the coverage result again, now as dollars.</aside>
+<p class="source">Default costs: $0.003 a share and a 0.5 bps buffer. With no fees and no buffer more forecasts pass and every model loses more (−$67 to −$86,388). Gross values the same trades at the midpoint with no fees.</p>
+<aside>This is our execution replay, run at all three horizons. It replays each model’s saved out-of-sample forecasts against the real quotes, one name at a time. Every horizon, if the forecast is bigger than that moment’s spread plus fees plus half a basis point, it sends a market order. The order fills at the next 5 second quote at the ask or the bid, is held for one horizon and is closed the same way. Over 169 days and 40 names, no model ends up making money. The 30 second models almost never trade: their forecasts are about 0.1 basis points against a hurdle of about 3. The 5 minute models trade more and can even make money before costs, the GRU about $1,600, but crossing the spread costs about $3,000, so it ends down $1,400. Removing fees altogether only lets more losing trades through. This is the coverage result again, now as dollars.</aside>
 </section>
 
 <section id="lab" class="foot">
@@ -273,6 +273,34 @@ table.res.bt.xl { width: 992px; font-size: 24px; }
 <img class="wide" src="../results/charts/execution_lab.png" alt="Execution Lab dashboard for the 5 minute GRU. Cards: on its busiest day, 18 July 2024, 37 trades, net minus $580.59, gross minus $508.52, $72.07 of spread and fees; over all 169 days net minus $1,429.02. Left chart: the median forecast each day stays between 0.1 and 0.6 bps while the median cost hurdle sits between 3 and 4.9 bps. Right chart: cumulative gross P&amp;L ends around plus $1,500 while net P&amp;L ends around minus $1,400." style="width:1664px;height:557px;object-fit:contain;align-self:center;margin-top:36px">
 <p class="source">hft-lab.web.app: all 14 models, every test day, replayed live with the bid, ask and every fill.</p>
 <aside>The same engine is online. You pick a horizon, one of that group’s models and a test day, and it shows the precomputed results for that day and for the whole period, or replays the day live. This is the 5 minute GRU. On the left, the typical forecast each day, in color, against the cost it has to beat, in grey: the forecast never gets close. On the right, cumulative profit before costs in grey and after costs in color: the gap between them is the spread and fees. It also shows the bid, ask and every fill, for any of the 40 names.</aside>
+</section>
+
+<section id="diag" class="foot">
+<p class="eyebrow">HFT FORECAST REPLAY: DIAGNOSTICS</p>
+<h2>Latency is not the problem: the spread is, all day and in every stock</h2>
+<div class="btrow rp">
+<div class="btcol">
+<h3>Where the cost bites</h3>
+<p><b>Time of day.</b> The hurdle is 4.2 to 4.4 bps in the first hour and 3.1 to 3.2 bps by 15:00. 5 min LightGBM makes 39% of its trades from 10:00 to 11:00 and loses $4,464 there.</p>
+<p><b>Stocks.</b> Trades pile into the tightest spreads (AAPL, 1.4 bps). F, at 15 bps, never trades. TSLA: <b>+$2,659</b> for 5 min GRU, <b>−$2,560</b> for 5 min LightGBM.</p>
+<p class="btbig">&lt;1%</p>
+<p>of forecasts beat the hurdle, for every model.</p>
+</div>
+<div>
+<p class="tabletitle">Net P&amp;L by latency, default costs, 169 days, 40 names</p>
+<table class="res bt xl">
+<tr class="hd"><th style="width:12%">Horizon</th><th style="width:20%">Model</th><th style="width:22%;text-align:right">Beat the hurdle</th><th style="width:23%;text-align:right">Net, 0 ms to 5 s</th><th style="width:23%;text-align:right">Net, 10 s</th></tr>
+<tr class="h30"><td>30 s</td><td>ridge_D</td><td>&lt;0.01%</td><td>−$0.15</td><td>−$0.15</td></tr>
+<tr class="h30"><td>30 s</td><td>LightGBM</td><td>0%</td><td>$0</td><td>$0</td></tr>
+<tr class="h1m"><td>1 min</td><td>logit ridge</td><td>&lt;0.01%</td><td>−$89</td><td>−$123</td></tr>
+<tr class="h1m"><td>1 min</td><td>GRU</td><td>0.23%</td><td>−$9,501</td><td>−$9,449</td></tr>
+<tr class="h5m"><td>5 min</td><td>GRU</td><td>0.15%</td><td>−$1,429</td><td>−$1,870</td></tr>
+<tr class="h5m"><td>5 min</td><td>LightGBM</td><td>0.77%</td><td>−$9,068</td><td>−$11,197</td></tr>
+</table>
+</div>
+</div>
+<p class="source">Orders fill at the next 5 s quote, so 0 ms, 10 ms and 5 s give exactly the same fills. Beat the hurdle: forecasts bigger than spread plus fees plus 0.5 bps; every one became a trade. Trades count in the hour they were entered.</p>
+<aside>These are diagnostics from the same replay, also on the website for each main model. First, latency. We replayed every model at 0 milliseconds, 10 milliseconds, 5 seconds and 10 seconds. Up to 5 seconds nothing changes at all, because orders fill at the next 5 second quote either way. At 10 seconds most models do a bit worse. So speed is not what is holding these models back. Second, time of day. The cost to beat is highest in the first hour after the open, about 4.3 basis points, and falls to about 3.1 by the last hour. The 5 minute LightGBM makes almost 40% of its trades in that first hour and loses about $4,500 there. Third, stocks. The trades pile into the names with the tightest spreads, like Apple, where the hurdle is about 1.4 basis points. Ford, at about 15 basis points, never trades. Tesla is the biggest single name, and the two 5 minute models land on opposite sides of it: the GRU makes about $2,700 and LightGBM loses about $2,600. Across all six models, fewer than 1% of forecasts ever beat the cost.</aside>
 </section>
 
 <section id="samewindow" class="foot">
