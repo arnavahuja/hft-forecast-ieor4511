@@ -1,0 +1,133 @@
+experiment: h1m
+name: 'h1m 2024 50 names: signed_split'
+horizon:
+  name: h1m
+  seconds: 60
+  grid: 5s
+data:
+  source: wrds_taq
+  dataset: taq_nbbo_bars
+  instruments:
+  - AAPL
+  - MSFT
+  - GOOG
+  - AMZN
+  - META
+  - TSLA
+  - LLY
+  - JPM
+  - XOM
+  - V
+  - BAC
+  - GS
+  - MS
+  - WFC
+  - UNH
+  - PG
+  - HD
+  - COST
+  - NFLX
+  - AMD
+  - ORCL
+  - CRM
+  - ADBE
+  - AMAT
+  - QCOM
+  - TXN
+  - INTC
+  - MU
+  - CSCO
+  - IBM
+  - ABBV
+  - MRK
+  - PFE
+  - TMO
+  - ABT
+  - BMY
+  - AMGN
+  - CVX
+  - COP
+  - SLB
+  - CAT
+  - DE
+  - BA
+  - GE
+  - HON
+  - LOW
+  - SBUX
+  - MCD
+  - NKE
+  - DIS
+  start: '2024-01-02'
+  end: '2024-12-31'
+  frequency: 5s
+manifest: sp_2024_5s
+features:
+- name: basic
+  params:
+    return_lags:
+    - 1
+    - 10
+    - 12
+    - 60
+    - 360
+    vol_windows:
+    - 12
+    - 60
+- name: ofi
+  params:
+    windows:
+    - 1
+    - 12
+    - 60
+    - 360
+    depth_window: 60
+    since_open: true
+- name: quote_dynamics
+  params:
+    mean_windows:
+    - 60
+    - 360
+- name: session_context
+  params:
+    long_bars: 360
+    bucket_seconds: 1800
+    hist_sessions: 20
+    edge_minutes: 30
+- name: trade_flow_signed
+  params:
+    windows:
+    - 12
+    since_open: true
+    count_imbalance: true
+- name: flow_split
+  params:
+    windows:
+    - 12
+    - 60
+    retail_windows:
+    - 12
+    - 60
+    - 360
+    since_open: true
+label_price: mid_twap
+labels:
+  dead_zone_bps: 1.0
+  drop_stale_targets: true
+  warmup_seconds: 60
+  cooldown_seconds: 60
+cv:
+  train_sessions: 40
+  test_sessions: 10
+  anchored: false
+  purge: true
+  min_train_rows: 100000
+  stride: 4
+model:
+  name: logit_ridge
+seed: 42
+max_rows_in_memory: 80000000
+tags:
+- signed_flow
+- signed_split
+notes: trade_flow_signed plus flow_split

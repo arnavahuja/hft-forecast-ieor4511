@@ -28,3 +28,8 @@ The grid is the finest the WRDS TAQ pull produces, and the order flow imbalance 
 Cont, Kukanov and Stoikov is only visible between quote updates: a coarser bar nets
 out the updates inside it and reads as a lower bound on the fit. The horizon is 60s,
 so `steps = 12`.
+
+## Studies in this folder
+- `cn_l2/`: the China L2 60 s study (true trade side, longer lookbacks).
+- `signed_flow/`: trade-level buyer/seller signing from WRDS (`pull-taq --signed`), and the
+  comparison against the bar-level `trade_flow` set on the 2024 50-name panel.

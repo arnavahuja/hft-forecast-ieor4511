@@ -4,7 +4,7 @@
 # their own Cloud NAT (hftf-router/hftf-nat) since the VM has no public IP.
 set -uo pipefail
 PROJECT="hftf-capstone-1109"
-NAME="hftf-run"
+NAME="${VM_NAME:-hftf-run}"
 IMAGE_FAMILY="pytorch-2-9-cu129-ubuntu-2204-nvidia-580"
 L4_ZONES="us-central1-a us-central1-b us-central1-c us-east4-a us-east4-c us-east1-c us-east1-d us-west1-a us-west1-b us-west4-a europe-west4-a europe-west4-b europe-west4-c europe-west1-b europe-west1-c asia-east1-a asia-east1-c"
 T4_ZONES="us-east4-a us-central1-a us-central1-b us-central1-c us-central1-f us-east1-c us-east1-d us-east4-a us-east4-b us-west1-a us-west1-b us-west4-a us-west4-b europe-west4-a europe-west4-b europe-west4-c europe-west1-b europe-west1-d asia-east1-a asia-east1-c"

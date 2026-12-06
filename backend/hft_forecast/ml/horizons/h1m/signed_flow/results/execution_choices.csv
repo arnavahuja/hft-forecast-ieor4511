@@ -1,0 +1,21 @@
+set,policy,gate,K,validation quantile 0.0,validation quantile 0.5,validation quantile 0.8,validation quantile 0.9,validation 0.5 x half spread,validation 1.0 x half spread,validation 2.0 x half spread,validation 4.0 x half spread
+A,"schedule, session",quantile 0.8 (0.93 bps),32.0,,,,,,,,
+A,"schedule, 30 min",quantile 0.8 (0.93 bps),32.0,,,,,,,,
+A,"rest or cross, trade-through",4.0 x half spread,,0.8621,1.2069,1.4745,1.5915,1.559,1.6813,1.7363,1.7483
+A,"rest or cross, touch",4.0 x half spread,,1.3596,1.9124,2.3177,2.4876,2.4499,2.6122,2.6833,2.6977
+D,"schedule, session",quantile 0.8 (0.94 bps),32.0,,,,,,,,
+D,"schedule, 30 min",quantile 0.8 (0.94 bps),32.0,,,,,,,,
+D,"rest or cross, trade-through",4.0 x half spread,,0.8678,1.2095,1.4739,1.5894,1.5484,1.6803,1.7364,1.7483
+D,"rest or cross, touch",4.0 x half spread,,1.3662,1.9179,2.3154,2.4848,2.4331,2.6099,2.6832,2.6977
+DX,"schedule, session",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+DX,"schedule, 30 min",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+DX,"rest or cross, trade-through",4.0 x half spread,,0.8666,1.2076,1.4732,1.5884,1.5467,1.6794,1.7361,1.7483
+DX,"rest or cross, touch",4.0 x half spread,,1.3647,1.9173,2.3154,2.4841,2.4313,2.6093,2.683,2.6977
+E,"schedule, session",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+E,"schedule, 30 min",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+E,"rest or cross, trade-through",4.0 x half spread,,0.8661,1.2085,1.4739,1.5892,1.5481,1.6803,1.7365,1.7483
+E,"rest or cross, touch",4.0 x half spread,,1.3651,1.9176,2.3154,2.4846,2.4324,2.6098,2.6832,2.6977
+EX,"schedule, session",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+EX,"schedule, 30 min",quantile 0.8 (0.95 bps),32.0,,,,,,,,
+EX,"rest or cross, trade-through",4.0 x half spread,,0.8647,1.2069,1.4721,1.5883,1.5462,1.6793,1.7362,1.7483
+EX,"rest or cross, touch",4.0 x half spread,,1.3636,1.9165,2.3147,2.4837,2.4303,2.6091,2.683,2.6977

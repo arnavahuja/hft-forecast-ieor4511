@@ -180,6 +180,13 @@ def data_pull_taq(
     ] = None,
     grid: Annotated[Frequency, typer.Option(help="Bar size")] = Frequency.S5,
     trades: Annotated[bool, typer.Option(help="Also pull taq_trade_bars")] = True,
+    signed: Annotated[
+        bool, typer.Option(help="Also pull taq_signed_trade_bars (trade-level buy/sell side)")
+    ] = False,
+    split: Annotated[
+        bool,
+        typer.Option(help="Also pull taq_flow_split_bars (signed flow by venue, size, retail)"),
+    ] = False,
 ) -> None:
     """Pull TAQ bars one instrument-month at a time and record them in a manifest.
 
@@ -200,7 +207,12 @@ def data_pull_taq(
         if (directory / f"{manifest}.yaml").exists()
         else Manifest(name=manifest, source="wrds_taq", frequency=grid.value)
     )
-    datasets = ["taq_nbbo_bars", *(["taq_trade_bars"] if trades else [])]
+    datasets = [
+        "taq_nbbo_bars",
+        *(["taq_trade_bars"] if trades else []),
+        *(["taq_signed_trade_bars"] if signed else []),
+        *(["taq_flow_split_bars"] if split else []),
+    ]
     totals = {"error": 0, "warning": 0, "info": 0}
     for dataset in datasets:
         request = DataRequest(

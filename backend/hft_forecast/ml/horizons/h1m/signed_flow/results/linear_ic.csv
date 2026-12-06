@@ -1,0 +1,11 @@
+set,features,n_features,ic_sep_dec,t,ic_09,ic_10,ic_11,ic_12
+A,Arnav's features (bar-level trade_flow),55,0.1472,96.4768,0.1327,0.1498,0.1497,0.1558
+B,A without trade_flow,50,0.1477,96.4104,0.1329,0.1503,0.1505,0.1562
+C,trade-level in place of trade_flow (same 5 columns),55,0.1506,98.649,0.1355,0.152,0.1549,0.1594
+C2,trade-level Lee-Ready in place of trade_flow (3 columns),53,0.1493,96.455,0.1341,0.1513,0.1532,0.158
+C3,all trade-level columns in place of trade_flow,65,0.1508,98.5567,0.1357,0.1523,0.155,0.1597
+D,A + all trade-level columns,70,0.1516,99.8289,0.1367,0.1529,0.1559,0.1602
+AX,A + cross-stock,61,0.1477,93.3905,0.1324,0.1504,0.1503,0.1566
+DX,D + cross-stock (incl. market Lee-Ready imbalance),78,0.152,96.8394,0.1365,0.1534,0.1564,0.1609
+E,"D + flow split (venue, size, retail)",87,0.1518,99.8243,0.1368,0.1531,0.1563,0.1603
+EX,E + cross-stock (incl. market retail imbalance),97,0.1522,96.696,0.1365,0.1536,0.1569,0.1611
