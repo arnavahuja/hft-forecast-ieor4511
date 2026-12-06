@@ -11,6 +11,8 @@ the displayed size; hold one horizon and close the same way. Two cost settings: 
 
 Writes summary.csv, and per horizon, model and setting a folder with days.csv and trades.csv.
 --skip-existing replays only the models not already in OUT_DIR (to add models to an earlier run).
+--sweep replays the main models at 0 ms, 10 ms, 5 s and 10 s latency under both cost settings, and also
+writes every decision at the Lab defaults (forecast, cost hurdle, action) to decisions.parquet for diagnostics.py.
 """
 import argparse
 import os
@@ -24,13 +26,13 @@ import lab
 
 
 def run_day(job):
-    lab_dir, tapes, bars, horizon, model, setting, day, tmp = job
+    lab_dir, tapes, bars, horizon, model, setting, overrides, keep_decisions, day, tmp = job
     lab.use_lab(lab_dir)
     from hft.engine import Engine
     tape = lab.forecast_tape(lab.tape_rows(tapes, horizon, model, day),
                              Path(tmp) / f"{horizon}_{model}_{setting}_{day}_{os.getpid()}.csv",
                              f"{horizon} {lab.MODELS[horizon][model]}")
-    eng = Engine(tape, lab.horizon_config(lab.HORIZONS[horizon], **lab.SETTINGS[setting]))
+    eng = Engine(tape, lab.horizon_config(lab.HORIZONS[horizon], **overrides))
     for _ in eng.replay(lab.quotes(bars, day)):
         pass
     s = eng.summary()
@@ -44,6 +46,10 @@ def run_day(job):
     fills = pd.DataFrame(eng.fills)
     if len(fills):
         fills.insert(0, "day", day)
+    if keep_decisions and len(pred):
+        pred = pred[["timestamp", "symbol", "prediction_bps", "roundtrip_cost_bps", "action"]].copy()
+        pred["hurdle_bps"] = pred.roundtrip_cost_bps + eng.c.threshold_bps
+        row["decisions_frame"] = pred
     return row, fills
 
 
@@ -59,6 +65,8 @@ def main():
     ap.add_argument("--h5m")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--days", type=int, default=0, help="only the first N days (quick test)")
+    ap.add_argument("--sweep", action="store_true",
+                    help="main models only, every cost setting at 0 ms, 10 ms, 5 s and 10 s latency, with decisions")
     ap.add_argument("--skip-existing", action="store_true",
                     help="keep models whose days.csv is already in OUT_DIR and only replay the others")
     a = ap.parse_args()
@@ -74,24 +82,32 @@ def main():
     done = {}
     if a.skip_existing and (out / "summary.csv").exists():
         done = {(r["horizon"], r["model"], r["setting"]): r for r in pd.read_csv(out / "summary.csv").to_dict("records")}
+    settings = lab.SWEEP if a.sweep else lab.SETTINGS
     with ProcessPoolExecutor(a.workers) as ex:
         for horizon, models in lab.MODELS.items():
             for model, label in models.items():
-                for setting in lab.SETTINGS:
+                if a.sweep and model not in lab.MAIN[horizon]:
+                    continue
+                for setting, overrides in settings.items():
                     if (horizon, label, setting) in done and (out / lab.folder(horizon, model, setting) / "days.csv").exists():
                         summary.append(done[(horizon, label, setting)])
                         continue
-                    jobs = [(a.lab, a.tapes, a.bars5s, horizon, model, setting, d, str(out / "tmp")) for d in days]
+                    jobs = [(a.lab, a.tapes, a.bars5s, horizon, model, setting, overrides, a.sweep and setting == "default_lat10", d,
+                             str(out / "tmp")) for d in days]
                     res = list(ex.map(run_day, jobs))
+                    decisions = [r.pop("decisions_frame") for r, _ in res if "decisions_frame" in r]
                     rows = pd.DataFrame([r for r, _ in res])
                     fills = [x for _, x in res if len(x)]
                     sub = out / lab.folder(horizon, model, setting)
                     sub.mkdir(parents=True, exist_ok=True)
                     rows.to_csv(sub / "days.csv", index=False)
                     (pd.concat(fills) if fills else pd.DataFrame()).to_csv(sub / "trades.csv", index=False)
+                    if decisions:
+                        pd.concat(decisions).to_parquet(sub / "decisions.parquet", index=False)
                     daily = rows.net_pnl.to_numpy()
                     summary.append(dict(
-                        horizon=horizon, model=label, setting=setting, days=len(rows),
+                        horizon=horizon, model=label, setting=setting,
+                        latency_ms=overrides.get("latency_ms", 10), days=len(rows),
                         decisions=int(rows.decisions.sum()), entries=int(rows.entries.sum()),
                         fills=int(rows.fills.sum()), days_with_trades=int((rows.fills > 0).sum()),
                         gross_pnl=rows.gross_pnl.sum(), fees=rows.fees.sum(),

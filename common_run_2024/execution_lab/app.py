@@ -1,10 +1,11 @@
-"""Execution Lab dashboard for all three horizons: Rushil's server and dashboard, with a horizon, model and
-day picker added. Run from this folder:
+"""HFT Forecast Replay (hft-lab.web.app): Rushil's Execution Lab server and dashboard for all three horizons, with
+a horizon, model and day picker, precomputed results and diagnostics added. Run from this folder:
 
     HFT_LAB=VISUALIZER_DIR XLAB_TAPES=TAPES_DIR XLAB_BARS5S=BARS_DIR [XLAB_SUMMARY=summary.csv] \
+        [XLAB_RESULTS=RESULTS_DIR] [XLAB_DIAG=../results/execution_lab/diagnostics] \
         python -m uvicorn app:app --host 127.0.0.1 --port 8000
 
-Everything runs on this laptop: the quotes and forecasts are licensed data and never leave it.
+The quotes are licensed WRDS data: XLAB_PUBLIC=1 keeps every price out of the browser (see deploy.sh).
 """
 import os
 import tempfile
@@ -96,6 +97,21 @@ def days(horizon: str, model: str):
         if f.exists():
             d = pd.read_csv(f)[keep].round(4)
             out[setting] = d.astype(object).where(d.notna(), None).to_dict("records")
+    return out
+
+
+@app.get("/diagnostics")
+def diagnostics(horizon: str, model: str):
+    """diagnostics.py output for one of the main models: the latency sweep, and results by hour and by stock."""
+    folder = Path(os.getenv("XLAB_DIAG", HERE.parent / "results" / "execution_lab" / "diagnostics"))
+    if horizon not in lab.MAIN or model not in lab.MAIN[horizon] or not folder.exists():
+        return {}
+    out = {}
+    for name in ("latency", "by_hour", "by_symbol"):
+        if (folder / f"{name}.csv").exists():
+            d = pd.read_csv(folder / f"{name}.csv")
+            d = d[(d.horizon == horizon) & (d.model == lab.MODELS[horizon][model])].round(4)
+            out[name] = d.astype(object).where(d.notna(), None).to_dict("records")
     return out
 
 

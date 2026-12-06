@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the three-horizon Execution Lab to Cloud Run.
+# Deploy HFT Forecast Replay (the three-horizon Execution Lab) to Cloud Run.
 #   ./deploy.sh VISUALIZER_DIR TAPES_DIR QUOTES_BY_DAY_DIR RESULTS_DIR [user:a@columbia.edu ...]
 # RESULTS_DIR is replay_all.py's output (summary.csv and one folder of days.csv per model and setting).
 #   PUBLIC=1 ./deploy.sh ...                (no sign-in, service "hft", prices hidden: XLAB_PUBLIC=1)
@@ -25,6 +25,8 @@ cp "$RESULTS/summary.csv" "$CTX/data/summary.csv"
 for d in "$RESULTS"/*/; do  # days.csv only: trades.csv has fill prices
     [ -f "$d/days.csv" ] && mkdir -p "$CTX/data/results/$(basename "$d")" && cp "$d/days.csv" "$CTX/data/results/$(basename "$d")/"
 done
+mkdir -p "$CTX/data/diagnostics"  # diagnostics.py tables (committed, no prices)
+cp "$HERE"/../results/execution_lab/diagnostics/*.csv "$CTX/data/diagnostics/" 2>/dev/null || true
 cp "$HERE/Dockerfile" "$HERE/lab.py" "$HERE/app.py" "$HERE/index.html" "$CTX/"
 find "$CTX" -name __pycache__ -prune -exec rm -rf {} +
 

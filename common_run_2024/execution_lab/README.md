@@ -16,8 +16,9 @@ unchanged. This folder runs it for the 30 s, 1 min and 5 min models on the commo
 | `lab.py` | horizon-aware config, forecast tapes for the three horizons, quote loading from the 5 s NBBO bars |
 | `replay_all.py` | replays every common day for every model (main ones, the other trained models and the last-return baseline), at the Lab's default costs and with no fees and no buffer |
 | `app.py`, `index.html` | the HFT Forecast Replay site: Rushil's dashboard in the deck colors, with a horizon, model and test day picker, precomputed day and whole-period results, and an optional mode that never sends prices |
+| `diagnostics.py` | from `replay_all.py --sweep` output: the latency sweep, and how many forecasts beat the hurdle overall, by stock and by hour |
 | `Dockerfile`, `deploy.sh` | build and deploy to Cloud Run (`PUBLIC=1` for the public view) |
-| `../results/execution_lab/` | `summary.csv` and per model `days.csv` (one row per day); trade-level fills stay in the bucket |
+| `../results/execution_lab/` | `summary.csv`, per model `days.csv` (one row per day) and `diagnostics/` (`gate.csv`, `latency.csv`, `by_hour.csv`, `by_symbol.csv`); trade-level fills and decisions stay in the bucket |
 
 ## Online
 
@@ -46,6 +47,31 @@ nets -$4,504.06 (+$704.65 gross), 5 min logit ridge -$3,308.43 and 5 min MLP -$2
 baseline trades all the time and loses $423,090 (5 min) to $1,324,053 (1 min). All 14 models, at both cost
 settings, are in `../results/execution_lab/summary.csv`.
 
+## Diagnostics (main models, 169 days, 40 names)
+
+| Horizon | Model | Decisions | Beat the hurdle | Median forecast | Median hurdle | Net, 0 ms to 5 s | Net, 10 s |
+|---|---|---|---|---|---|---|---|
+| 30 s | ridge_D | 3,162,759 | 1 (<0.01%) | 0.09 bps | 3.17 bps | -$0.15 | -$0.15 |
+| 30 s | LightGBM | 3,162,760 | 0 | 0.05 bps | 3.17 bps | $0.00 | $0.00 |
+| 1 min | logit ridge | 2,165,931 | 14 (<0.01%) | 0.13 bps | 3.51 bps | -$88.80 | -$122.90 |
+| 1 min | GRU | 2,161,057 | 4,970 (0.23%) | 0.47 bps | 3.52 bps | -$9,500.72 | -$9,448.57 |
+| 5 min | GRU | 468,231 | 680 (0.15%) | 0.27 bps | 3.78 bps | -$1,429.02 | -$1,870.34 |
+| 5 min | LightGBM | 465,793 | 3,569 (0.77%) | 0.26 bps | 3.79 bps | -$9,067.85 | -$11,197.11 |
+
+Default costs. "Beat the hurdle" counts forecasts bigger than the spread plus fees plus the 0.5 bps buffer; every one
+of them became a trade.
+
+- **Latency.** Orders fill at the next 5 s quote, so 0 ms, 10 ms and 5 s give exactly the same fills and P&L. At
+  10 s most models do worse (5 min LightGBM -$9,068 to -$11,197); 1 min GRU barely moves.
+- **Time of day.** The hurdle is highest in the first hour after the open (about 4.2 to 4.4 bps at 10:00 for the
+  1 and 5 min models) and falls to about 3.1 to 3.2 bps by 15:00. 5 min LightGBM makes 1,407 of its 3,569 trades
+  in the 10:00 hour and loses $4,464 there.
+- **Stocks.** Trades concentrate in the names with the tightest spreads (AAPL's median hurdle is about 1.4 bps; F's
+  is about 15 bps and it never trades). TSLA is the biggest single name: 5 min GRU nets +$2,659 on it over 226
+  trades while 5 min LightGBM loses $2,560 on 968.
+
+The site shows these tables for whichever main model is selected.
+
 ## Run it
 
 Get Rushil's code (no data in it): `git archive origin/rushil visualizer | tar -x -C LAB_PARENT`, then
@@ -57,6 +83,8 @@ python replay_all.py --lab LAB_PARENT/visualizer --tapes TAPES --build-tapes \
     --h5m h5m_run_base,h5m_run_gru,h5m_run_lgbm,h5m_run_mlp
 python replay_all.py --lab LAB_PARENT/visualizer --tapes TAPES --bars5s BARS5S OUT --workers 8
 python -c 'import lab; lab.split_quotes("BARS5S", lab.common_days("TAPES"), "QUOTES")'  # one file per day
+python replay_all.py --lab LAB_PARENT/visualizer --tapes TAPES --bars5s QUOTES SWEEP --sweep --workers 8
+python diagnostics.py SWEEP ../results/execution_lab/diagnostics
 ```
 
 To run the dashboard locally (add `XLAB_PUBLIC=1` for the public view):

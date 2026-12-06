@@ -28,6 +28,9 @@ def folder(horizon, model, setting):
     return f"{horizon}_{MODELS[horizon][model].replace(' ', '_')}_{setting}"
 SETTINGS = {"default": {},  # Execution Lab defaults: $0.003 a share, 0.5 bps edge buffer
             "no_fees": {"fee_per_share": 0.0, "threshold_bps": 0.0}}
+# Latency sweep (replay_all.py --sweep): both cost settings at 0 ms, the Lab's 10 ms, 5 s and 10 s.
+LATENCIES_MS = (0, 10, 5000, 10000)
+SWEEP = {f"{name}_lat{ms}": {**cfg, "latency_ms": ms} for name, cfg in SETTINGS.items() for ms in LATENCIES_MS}
 
 
 def use_lab(path):
