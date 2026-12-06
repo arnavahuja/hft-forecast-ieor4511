@@ -15,19 +15,16 @@ unchanged. This folder runs it for the 30 s, 1 min and 5 min models on the commo
 |---|---|
 | `lab.py` | horizon-aware config, forecast tapes for the three horizons, quote loading from the 5 s NBBO bars |
 | `replay_all.py` | replays every common day for every model (main ones, the other trained models and the last-return baseline), at the Lab's default costs and with no fees and no buffer |
-| `app.py`, `index.html` | Rushil's dashboard in the deck colors, with a horizon, model and test day picker, precomputed day and whole-period results, and a public mode that never sends prices |
+| `app.py`, `index.html` | the HFT Forecast Replay site: Rushil's dashboard in the deck colors, with a horizon, model and test day picker, precomputed day and whole-period results, and an optional mode that never sends prices |
 | `Dockerfile`, `deploy.sh` | build and deploy to Cloud Run (`PUBLIC=1` for the public view) |
 | `../results/execution_lab/` | `summary.csv` and per model `days.csv` (one row per day); trade-level fills stay in the bucket |
 
 ## Online
 
-* **Open:** https://hft-lab.web.app (Firebase Hosting in front of the `hft` Cloud Run service). Anyone with the
-  link can open it; it shows the bid, ask and every fill. Deployed with `PUBLIC=1 SHOW_PRICES=1`; without
-  `SHOW_PRICES=1` the same service hides every price (`XLAB_PUBLIC=1`).
-* **Team:** https://execution-lab-ihlh27elxq-uc.a.run.app, behind Google sign-in (IAP) for the accounts given
-  to `deploy.sh`.
-
-Both run on Cloud Run in `hftf-capstone-1109` and scale to zero when unused. The page opens on the selected
+**https://hft-lab.web.app** ("HFT Forecast Replay"): Firebase Hosting in front of the `hft` Cloud Run service in
+`hftf-capstone-1109`, which scales to zero when unused. Anyone with the link can open it; it shows the bid, ask
+and every fill. Deploy it with `PUBLIC=1 SHOW_PRICES=1 ./deploy.sh ...`; without `SHOW_PRICES=1` the same service
+hides every price (`XLAB_PUBLIC=1`), and without `PUBLIC=1` deploy.sh puts it behind Google sign-in instead. The page opens on the selected
 model's busiest test day with the precomputed day and whole-period results; Start replay plays a day trade by
 trade.
 
