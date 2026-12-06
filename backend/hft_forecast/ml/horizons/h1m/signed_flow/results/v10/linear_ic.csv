@@ -1,0 +1,7 @@
+set,features,n_features,ic_sep_dec,t,ic_09,ic_10,ic_11,ic_12
+A,h1m features as configured,55,0.1472,96.4768,0.1327,0.1498,0.1497,0.1558
+AQ,"A + V10 quote summaries (5/15/30 min OFI, spread, imbalance, 15 min return/vol)",68,0.1476,96.6716,0.1331,0.1501,0.1501,0.1562
+AT,"A + V10 trade flow (1/5/15 min Lee-Ready imbalances, intensities, VWAP gap)",85,0.1489,95.5614,0.1337,0.1507,0.1528,0.1576
+AV,A + all V10 inputs,98,0.1491,96.7159,0.1342,0.1511,0.1527,0.1578
+D,A + trade-level signed columns,70,0.1516,99.8289,0.1367,0.1529,0.1559,0.1602
+DV,D + all V10 inputs,113,0.152,100.9366,0.1374,0.1535,0.156,0.1606

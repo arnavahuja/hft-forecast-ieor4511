@@ -196,6 +196,47 @@ schedule that crosses anyway.
 Files: `results/execution_schedule.csv` (per month and pooled), `execution_passive.csv`,
 `execution_choices.csv` and the September grid in `execution_schedule_validation_grid.csv`.
 
+## Rushil's V10 inputs on the 1 min lane
+
+Rushil's notebook (`WRDS_TAQ_L1_V10_Employer_Features_60s_Run_All.ipynb`, 12 stocks, January to
+April 2024, GRU and ridge) tests Mr. Shi's three points with its own inputs: 5, 15 and 30 min
+summaries of the quotes (OFI mean, consistency and gross size, spread, imbalance, return and
+volatility) and 1, 5 and 15 min trade flow (volume and count imbalance, buy and sell
+intensity, volume intensity, VWAP against the mid, classified share, LR/EMO disagreement). Its
+quote part found nothing (April IC 0.022, 0.021 and 0.020 for the short, long price and long
+flow sets); its trade part did not run because the WRDS query timed out.
+
+`v10_features.py` builds the inputs h1m does not already have from the bars this lane pulled
+(definitions in its docstring; the from-open return and session range are already in A), on
+exactly the rows of `build.py`. `v10_evaluate.py` runs the test above on them: least squares,
+January to August 2024 train, September to December test, 50 names, 84 days, 8.1 M rows. A and
+D reproduce the numbers above exactly.
+
+| Features | IC Sep-Dec | Paired gain | t | Days better |
+|---|---|---|---|---|
+| A: h1m as configured | 0.1472 | | | |
+| AQ: A + V10 quote summaries | 0.1476 | +0.0003 vs A | 3.8 | 65% |
+| AT: A + V10 trade flow | 0.1489 | +0.0017 vs A | 10.1 | 86% |
+| AV: A + all V10 inputs | 0.1491 | +0.0019 vs A | 9.9 | 81% |
+| D: A + trade-level signed columns | 0.1516 | +0.0044 vs A | 17.3 | 96% |
+| DV: D + all V10 inputs | **0.1520** | +0.0005 vs D | 4.5 | 70% |
+
+- The longer quote summaries add almost nothing, as in the notebook.
+- The V10 trade-flow windows help (+0.0017), but less than the trade-level columns already
+  here (+0.0044), and on top of them only +0.0005. That last bit is all in the widest-spread
+  third of the names (+0.0014, t 8.1, 85% of days; zero in the other two).
+- Strongest new inputs on their own: the 1 min Lee-Ready count imbalance (IC 0.050), the 1 min
+  VWAP minus mid (-0.042: trades printing above the mid forecast a fall, the bounce) and the
+  1 min OFI consistency (0.026). Longer windows are weaker in every family. With Lee-Ready
+  every trade gets a sign, so the classified share and the no-trade flags are near-constant.
+
+Files: `results/v10/` (`linear_ic.csv`, `paired.csv`, `breakdown.csv`, `single_feature_ic.csv`).
+
+```bash
+python $D/v10_features.py data/signed_flow_feat_split data/signed_flow_v10 3
+python $D/v10_evaluate.py data/signed_flow_feat_split data/signed_flow_v10 data/signed_flow_v10_eval
+```
+
 ## Reproducing
 
 From the repo root, with `WRDS_USERNAME` in `.env` and `~/.pgpass` made once
