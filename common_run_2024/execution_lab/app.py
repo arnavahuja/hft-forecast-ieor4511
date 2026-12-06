@@ -105,5 +105,5 @@ def choices():
     if os.getenv("XLAB_SUMMARY") and Path(os.environ["XLAB_SUMMARY"]).exists():
         s = pd.read_csv(os.environ["XLAB_SUMMARY"]).round(2)
         summary = s.astype(object).where(s.notna(), None).to_dict("records")
-    return {"horizons": {h: {"seconds": lab.HORIZONS[h], "models": m} for h, m in lab.MODELS.items()},
+    return {"horizons": {h: {"seconds": lab.HORIZONS[h], "models": m, "main": lab.MAIN[h]} for h, m in lab.MODELS.items()},
             "days": DAYS, "summary": summary}

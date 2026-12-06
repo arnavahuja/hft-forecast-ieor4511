@@ -27,15 +27,15 @@ td,th{padding:8px 4px;text-align:left;border-bottom:1px solid var(--rule)}th{col
 #replay_variant{max-width:265px}#variant-note{flex-basis:100%;font-size:12px;color:var(--ink2)}
 input:disabled,select:disabled{opacity:.65}
 #provenance{margin-bottom:14px;border-left:6px solid var(--acc)}#provenance p{margin:7px 0;font-size:12px;line-height:1.5;color:var(--ink2)}#replay-mode{color:var(--ink)}
-#fullrun{margin-bottom:14px}#day{max-width:200px}#prenote{margin:-6px 0 14px;font-size:12px}h2 small{font:500 12px Inter,Arial,sans-serif;color:var(--ink2)}#publicnote{margin:0 0 14px;color:var(--ink2);border-left:6px solid var(--acc)}.hz{display:inline-block;padding:2px 8px;border-radius:10px;color:#fff;font-weight:700}
+#fullrun,#about{margin-bottom:14px}.tnote{margin:0 0 8px;font-size:12px}#about p{margin:0 0 8px;max-width:980px}#about p:last-child{margin:0}#about a{color:var(--acc)}#day{max-width:200px}#prenote{margin:-6px 0 14px;font-size:12px}h2 small{font:500 12px Inter,Arial,sans-serif;color:var(--ink2)}#publicnote{margin:0 0 14px;color:var(--ink2);border-left:6px solid var(--acc)}.hz{display:inline-block;padding:2px 8px;border-radius:10px;color:#fff;font-weight:700}
 .hz-30s{background:var(--c30)}.hz-1min{background:var(--c1m)}.hz-5min{background:var(--c5m)}
 tr.sel td{background:#0000000a}
 .legend{display:inline-flex;gap:10px;margin-left:8px;font:500 12px Inter,Arial,sans-serif;color:var(--ink2)}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 @media(max-width:600px){main{padding:12px}.charts .panel,.bottom .panel{min-width:100%}}
-</style><div class="band"><div class="b30"></div><div class="b1m"></div><div class="b5m"></div></div><main><header><div><h1>HFT Forecast Replay</h1><small>Columbia × Occudo · 30 s, 1 min and 5 min forecasts / Level 1 market replay</small></div><div id="status">Ready</div></header><p class="panel" id="publicnote" hidden>Public view. Every replay runs on real WRDS TAQ quotes, but under the data license no prices are shown here: you see the forecasts, the cost each forecast had to beat, the trades and the P&L.</p><div class="panel controls"><label>Horizon<select id="horizon"></select></label><label>Model<select id="model"></select></label><label>Test day<select id="day"></select></label><label>Replay speed<select id="speed"><option>30</option><option selected>120</option><option>300</option><option>1000</option></select></label><label id="variant-control" hidden>Replay model<select id="replay_variant"><option value="supplied">Supplied model</option></select></label><label>Latency (ms)<input id="latency_ms" type="number" min="0" value="10"></label><label>Edge buffer (bps)<input id="threshold_bps" type="number" min="0" step=".1" value=".5"></label><label>Fee ($/share)<input id="fee_per_share" type="number" min="0" step=".001" value=".003"></label><label>Slippage (bps)<input id="slippage_bps" type="number" min="0" step=".1" value="0"></label><label>Shares/order<input id="quantity" type="number" min="1" value="100"></label><button id="start">Start replay</button><button id="stop" disabled>Stop</button><span class="muted" id="source"></span><small id="variant-note" hidden></small></div><section class="panel" id="fullrun" hidden><h2>Whole test period, every <span id="fullh">1min</span> model: every name, every common day (Lab defaults, and with no fees and no buffer)</h2><div class="scroll"><table><thead><tr><th>Horizon</th><th>Model</th><th>Costs</th><th>Trades</th><th>Days with trades</th><th>Gross P&L</th><th>Spread + fees paid</th><th>Net P&L</th></tr></thead><tbody id="fullrows"></tbody></table></div><small>One entry per name per horizon at most, 100 shares, filled at the next 5 s quote at the ask or bid, held one horizon. Gross values the same trades at the midpoint with no fees.</small></section><section class="panel" id="provenance" hidden><h2 id="replay-mode"></h2><div id="warnings"></div></section><div class="metrics" id="metrics"></div><p id="prenote" class="muted" hidden></p><div class="charts"><div class="panel" id="pricepanel"><h2>Best bid / midpoint / best ask & simulated fills <select id="symbol"></select><span class="legend"><span><i style="background:var(--up);height:8px;width:8px;border-radius:4px"></i>buy</span><span><i style="background:var(--down);height:8px;width:8px;border-radius:4px"></i>sell</span></span></h2><canvas id="price"></canvas></div><div class="panel"><h2>Forecast vs cost hurdle, bps <small id="fcnote"></small><span class="legend"><span><i style="background:var(--acc)"></i>forecast</span><span><i style="background:#b8bfca"></i><b id="hlab" style="font-weight:500">&plusmn; hurdle</b></span></span></h2><canvas id="fcst"></canvas></div><div class="panel"><h2>P&L ($) <small id="pnlnote"></small><span class="legend"><span><i style="background:#9aa3b2"></i>gross</span><span><i style="background:var(--acc)"></i>net</span></span></h2><canvas id="pnl"></canvas></div></div><div class="bottom"><div class="panel"><h2>Model decisions · forecast vs entry threshold</h2><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Forecast</th><th>Cost + buffer</th><th>Margin</th><th>Action</th></tr></thead><tbody id="signals"></tbody></table></div></div><div class="panel"><h2>Order and execution tape</h2><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Event</th><th>Qty</th><th>Price</th><th>Delay</th></tr></thead><tbody id="orders"></tbody></table></div></div></div><div class="panel"><h2>Inventory</h2><div id="positions">Flat</div><small>Historical simulation only. With 5-second snapshots, actual sub-second fills and queue position are not observable.</small></div></main><script>
+</style><div class="band"><div class="b30"></div><div class="b1m"></div><div class="b5m"></div></div><main><header><div><h1>HFT Forecast Replay</h1><small>Columbia × Occudo · 30 s, 1 min and 5 min forecasts / Level 1 market replay</small></div><div id="status">Ready</div></header><section class="panel" id="about"><p><b>What this is.</b> Each model's saved out-of-sample forecasts, replayed against real 2024 WRDS TAQ quotes for 40 large US stocks on 169 test days. A model trades a stock only when its forecast is bigger than the spread plus fees plus a 0.5 bps buffer. It fills at the next 5 s quote at the ask or bid, holds for one horizon and closes the same way.</p><p><b>What we found.</b> No trained model makes money after costs. Its typical forecast is 0.05 to 0.5 bps, against about 3 to 3.7 bps of cost to beat, so few forecasts clear the bar, and the trades that do happen lose more to the spread and fees than they earn. The last-return baseline trades all the time and loses the most.</p><p class="muted">IEOR 4511 capstone, Columbia University, sponsored by Occudo, December 2026 · <a href="https://raw.githack.com/arnavahuja/hft-forecast-ieor4511/common-run-2024-results/common_run_2024/deck/index.html" target="_blank" rel="noopener">Slides</a> · <a href="https://github.com/arnavahuja/hft-forecast-ieor4511" target="_blank" rel="noopener">Code on GitHub</a></p></section><p class="panel" id="publicnote" hidden>Public view. Every replay runs on real WRDS TAQ quotes, but under the data license no prices are shown here: you see the forecasts, the cost each forecast had to beat, the trades and the P&L.</p><div class="panel controls"><label>Horizon<select id="horizon"></select></label><label>Model<select id="model"></select></label><label>Test day<select id="day"></select></label><label>Replay speed<select id="speed"><option value="30">30x</option><option value="120" selected>120x</option><option value="300">300x</option><option value="1000">1000x</option></select></label><label id="variant-control" hidden>Replay model<select id="replay_variant"><option value="supplied">Supplied model</option></select></label><label>Latency (ms)<input id="latency_ms" type="number" min="0" value="10"></label><label>Edge buffer (bps)<input id="threshold_bps" type="number" min="0" step=".1" value=".5"></label><label>Fee ($/share)<input id="fee_per_share" type="number" min="0" step=".001" value=".003"></label><label>Slippage (bps)<input id="slippage_bps" type="number" min="0" step=".1" value="0"></label><label>Shares/order<input id="quantity" type="number" min="1" value="100"></label><button id="start">Start replay</button><button id="stop" disabled>Stop</button><span class="muted" id="source"></span><small id="variant-note" hidden></small></div><section class="panel" id="fullrun" hidden><h2>Whole test period, every <span id="fullh">1min</span> model: every name, every common day (default costs, and with no fees and no buffer)</h2><div class="scroll"><table><thead><tr><th>Horizon</th><th>Model</th><th>Costs</th><th>Trades</th><th>Days with trades</th><th>Gross P&L</th><th>Spread + fees paid</th><th>Net P&L</th></tr></thead><tbody id="fullrows"></tbody></table></div><small>One entry per name per horizon at most, 100 shares, filled at the next 5 s quote at the ask or bid, held one horizon. Gross values the same trades at the midpoint with no fees.</small></section><section class="panel" id="provenance" hidden><h2 id="replay-mode"></h2><div id="warnings"></div></section><div class="metrics" id="metrics"></div><p id="prenote" class="muted" hidden></p><div class="charts"><div class="panel" id="pricepanel"><h2>Best bid / midpoint / best ask & simulated fills <select id="symbol"></select><span class="legend"><span><i style="background:var(--up);height:8px;width:8px;border-radius:4px"></i>buy</span><span><i style="background:var(--down);height:8px;width:8px;border-radius:4px"></i>sell</span></span></h2><canvas id="price"></canvas></div><div class="panel"><h2>Forecast vs cost hurdle, bps <small id="fcnote"></small><span class="legend"><span><i style="background:var(--acc)"></i>forecast</span><span><i style="background:#b8bfca"></i><b id="hlab" style="font-weight:500">&plusmn; hurdle</b></span></span></h2><canvas id="fcst"></canvas></div><div class="panel"><h2>P&L ($) <small id="pnlnote"></small><span class="legend"><span><i style="background:#9aa3b2"></i>gross</span><span><i style="background:var(--acc)"></i>net</span></span></h2><canvas id="pnl"></canvas></div></div><div class="bottom"><div class="panel"><h2>Model decisions · forecast vs entry threshold</h2><p class="muted tnote" id="signote" hidden>Every decision of the selected day appears here during a replay. Press Start replay.</p><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Forecast</th><th>Cost + buffer</th><th>Margin</th><th>Action</th></tr></thead><tbody id="signals"></tbody></table></div></div><div class="panel"><h2>Order and execution tape</h2><p class="muted tnote" id="tapenote" hidden></p><div class="scroll"><table><thead><tr><th>Time ET</th><th>Symbol</th><th>Event</th><th>Qty</th><th>Price</th><th>Fill delay</th></tr></thead><tbody id="orders"></tbody></table></div><small>An order fills at the first 5 s quote after the latency, so the fill delay is usually 5000 ms. A trade is one entry and its exit; each fill takes at most 25% of the size shown at the quote, so one order can fill in several pieces.</small></div></div><div class="panel"><h2>Inventory</h2><div id="positions">Flat: no open position</div><small>Historical simulation only. With 5-second snapshots, actual sub-second fills and queue position are not observable.</small></div></main><script>
 const $ = id => document.getElementById(id);
 let ws, series = {}, pnl = [], marks = {}, last = {}, ready = false;
-let pre = null, preKey = '', baseInfo = {}, activeConfig = {}, running = false, fc = {}, emarks = {}, isPublic = false;
+let trades = 0, pre = null, preKey = '', baseInfo = {}, activeConfig = {}, running = false, fc = {}, emarks = {}, isPublic = false;
 const settingIds = ['speed', 'latency_ms', 'threshold_bps', 'fee_per_share', 'slippage_bps', 'quantity'];
 const pickIds = ['horizon', 'model', 'day'];
 let choices = {horizons: {}, days: []};
@@ -68,7 +68,7 @@ function setRunning(value) {
 }
 
 function resetReplay() {
-  series = {}; pnl = []; marks = {}; last = {}; fc = {}; emarks = {};
+  series = {}; pnl = []; marks = {}; last = {}; fc = {}; emarks = {}; trades = 0;
   $('signals').replaceChildren(); $('orders').replaceChildren(); $('symbol').replaceChildren();
   render();
 }
@@ -138,12 +138,32 @@ function chart(id, sets, markers = [], lab = et) {
 }
 
 const dayLab = t => new Date(t).toISOString().slice(0, 10);
-function preSetting() {
-  return Number($('fee_per_share').value) === 0 && Number($('threshold_bps').value) === 0 ? 'no_fees' : 'default';
+function preSetting() {  // which precomputed setting matches the inputs, or null if neither does
+  const c = (baseInfo && baseInfo.config) || {}, v = k => Number($(k).value);
+  const same = k => c[k] === undefined || Math.abs(v(k) - Number(c[k])) < 1e-9;
+  if (!['latency_ms', 'slippage_bps', 'quantity'].every(same)) return null;
+  if (same('fee_per_share') && same('threshold_bps')) return 'default';
+  return v('fee_per_share') === 0 && v('threshold_bps') === 0 ? 'no_fees' : null;
+}
+function labelDays() {
+  const rows = (pre && pre[preSetting() || 'default']) || [];
+  const byDay = Object.fromEntries(rows.map(r => [r.day, r]));
+  for (const o of $('day').options) {
+    const n = (byDay[o.value] || {}).entries || 0;
+    o.text = n ? o.value + ' (' + n.toLocaleString('en-US') + (n === 1 ? ' trade)' : ' trades)') : o.value;
+  }
+}
+function updateSource() {
+  const label = ((choices.horizons[$('horizon').value] || {}).models || {})[$('model').value] || '';
+  $('source').textContent = (baseInfo.source || 'WRDS TAQ NBBO, 5 s bars, 40 names') + ' | ' + $('horizon').value + ' ' + label + ', ' + $('day').value;
+}
+function clearReplay() {  // a new pick never shows the previous replay
+  if (running) return;
+  resetReplay(); $('provenance').hidden = true; $('status').textContent = 'Ready'; updateSource();
 }
 function renderPre() {
-  const set = preSetting(), rows = (pre && pre[set]) || [];
-  const cost = set === 'default' ? 'at the Lab defaults ($0.003 a share, 0.5 bps buffer)' : 'with no fees and no buffer';
+  const set = preSetting(), rows = (pre && pre[set || 'default']) || [];
+  const cost = set === 'no_fees' ? 'with no fees and no buffer' : 'at the default costs ($0.003 a share, 0.5 bps buffer, 10 ms latency)';
   $('fcnote').textContent = 'median per day, whole test period'; $('hlab').textContent = 'hurdle';
   $('pnlnote').textContent = 'cumulative, whole test period';
   let cn = 0, cg = 0;
@@ -172,7 +192,11 @@ function renderPre() {
     b.append(label, value); return b;
   }));
   $('prenote').hidden = !rows.length;
-  $('prenote').textContent = rows.length ? 'Precomputed ' + cost + ' for every name on every test day. Press Start replay to watch the selected day trade by trade.' : '';
+  const total = rows.reduce((a, r) => a + (r.entries || 0), 0);
+  $('prenote').textContent = !rows.length ? ''
+    : !set ? 'Precomputed results exist only at the default costs and with no fees and no buffer, so these are ' + cost + ', not your settings. Press Start replay to run the selected day with your settings.'
+    : total === 0 ? 'This model never trades ' + cost + ': on no test day does a forecast beat the cost hurdle.' + (set === 'default' ? ' Set the fee and the edge buffer to 0 to see the trades it makes with no fees.' : '')
+    : 'Precomputed ' + cost + ' for every name on every test day. Press Start replay to watch the selected day trade by trade.';
 }
 function loadPre(pickBusiest) {
   const key = $('horizon').value + '|' + $('model').value;
@@ -182,19 +206,22 @@ function loadPre(pickBusiest) {
     .then(r => r.json()).then(x => {
       if (preKey !== key) return;
       pre = x;
-      const byDay = Object.fromEntries((x.default || []).map(r => [r.day, r]));
       const keep = $('day').value;
-      $('day').replaceChildren(...choices.days.map(d => {
-        const n = (byDay[d] || {}).entries || 0;
-        return new Option(n ? d + ' (' + n + (n === 1 ? ' trade)' : ' trades)') : d, d);
-      }));
+      $('day').replaceChildren(...choices.days.map(d => new Option(d, d)));
+      labelDays();
       const busiest = (x.default || []).reduce((a, r) => (!a || r.entries > a.entries ? r : a), null);
       $('day').value = pickBusiest && busiest && busiest.entries ? busiest.day : keep;
       if (!$('day').value) $('day').value = choices.days[0];
-      render();
+      updateSource(); render();
     });
 }
 function render() {
+  const idle = !running && !pnl.length, noOrders = !$('orders').children.length;
+  $('signote').hidden = !idle;
+  $('tapenote').hidden = !noOrders;
+  if (noOrders) $('tapenote').textContent = idle ? 'Every order and fill of the selected day appears here during a replay. Press Start replay.'
+    : running ? 'No orders yet: so far today no forecast has been bigger than its cost hurdle (see the Margin column).'
+    : 'No trades on this day: no forecast was bigger than its cost hurdle.';
   if (!pnl.length && !running && pre && (pre.default || []).length) { renderPre(); return; }
   $('fcnote').textContent = ''; $('pnlnote').textContent = ''; $('hlab').textContent = '\u00b1 hurdle';
   const pending = !pnl.length && !running && pre && !(pre.default || []).length;
@@ -219,7 +246,7 @@ function render() {
   const cards = [
     ['Net P&L',money(last.net_pnl||0)], ['Gross P&L',money(last.gross_pnl||0)],
     ['Drawdown',money(last.drawdown||0)], ['Fees',money(last.fees||0)],
-    ['Fills / orders',(last.fills||0)+' / '+(last.orders||0)],
+    ['Trades / fills',trades.toLocaleString('en-US')+' / '+(last.fills||0).toLocaleString('en-US')],
     ['Exposure',money(last.gross_exposure||0)]
   ].filter(([k]) => !(isPublic && k === 'Exposure'));
   $('metrics').replaceChildren(...cards.map(([k,v]) => {
@@ -229,28 +256,34 @@ function render() {
     b.append(label,value); return b;
   }));
   const positions = Object.entries(last.positions||{}).filter(([,n]) => n !== 0);
-  $('positions').textContent = positions.map(([s,n]) => s+': '+n+' shares').join(' · ') || 'Flat';
+  $('positions').textContent = positions.map(([s,n]) => s+': '+n+' shares').join(' · ') || 'Flat: no open position';
 }
 
 function fillModels() {
   document.body.dataset.h = $('horizon').value; render();
   document.querySelectorAll('#fullrows tr').forEach(tr => tr.hidden = tr.dataset.h !== $('horizon').value);
   $('fullh').textContent = $('horizon').value;
-  const m = (choices.horizons[$('horizon').value] || {}).models || {};
-  $('model').replaceChildren(...Object.entries(m).map(([k, v]) => new Option(v, k)));
+  const hz = choices.horizons[$('horizon').value] || {}, m = hz.models || {}, keys = Object.keys(m);
+  const main = (hz.main || []).filter(k => k in m), base = keys.filter(k => k.startsWith('last_sign'));
+  const other = keys.filter(k => !main.includes(k) && !base.includes(k));
+  const group = (label, ks) => { const g = document.createElement('optgroup'); g.label = label;
+    g.append(...ks.map(k => new Option(m[k], k))); return g; };
+  $('model').replaceChildren(...[['Main models (on the slides)', main], ['Other trained models', other], ['Baseline', base]]
+    .filter(([, ks]) => ks.length).map(([l, ks]) => group(l, ks)));
+  clearReplay();
   if (choices.days.length) loadPre(true);
 }
 fetch('/choices').then(r => r.json()).then(c => {
   choices = c;
   $('horizon').replaceChildren(...Object.keys(c.horizons).map(h => new Option(h, h)));
   $('day').replaceChildren(...c.days.map(d => new Option(d, d)));
-  $('horizon').value = '1min'; fillModels();
+  $('horizon').value = '5min'; fillModels();
   const rows = c.summary || [];
   $('fullrun').hidden = !rows.length;
   $('fullrows').replaceChildren(...rows.map(r => {
     const tr = document.createElement('tr');
     tr.dataset.h = r.horizon; tr.hidden = r.horizon !== $('horizon').value;
-    [r.horizon, r.model, r.setting === 'default' ? 'Lab defaults' : 'no fees, no buffer', r.entries,
+    [r.horizon, r.model, r.setting === 'default' ? 'default costs' : 'no fees, no buffer', Number(r.entries).toLocaleString('en-US'),
      r.days_with_trades + ' / ' + r.days, money(r.gross_pnl), money(r.execution_cost), money(r.net_pnl)]
       .forEach((v, i) => { const td = document.createElement('td');
         if (i === 0) { const s = document.createElement('span'); s.className = 'hz hz-' + v; s.textContent = v; td.append(s); }
@@ -260,10 +293,11 @@ fetch('/choices').then(r => r.json()).then(c => {
   }));
 });
 $('horizon').onchange = fillModels;
-$('model').onchange = () => loadPre(true);
-$('day').onchange = () => { if (!running) { resetReplay(); } };
+$('model').onchange = () => { clearReplay(); loadPre(true); };
+$('day').onchange = clearReplay;
 ['fee_per_share', 'threshold_bps'].forEach(id => $(id).addEventListener('input', () => { if (!running && !pnl.length) render(); }));
 $('symbol').onchange = render;
+['latency_ms', 'threshold_bps', 'fee_per_share', 'slippage_bps', 'quantity'].forEach(k => $(k).addEventListener('input', () => { labelDays(); render(); }));
 window.onresize = render;
 render();
 
@@ -328,6 +362,7 @@ $('start').onclick = () => {
         const hurdle = v.roundtrip_cost_bps + Number(activeConfig.threshold_bps || 0);
         (fc[v.symbol] ??= []).push({x, y: v.prediction_bps, h: hurdle});
         if (fc[v.symbol].length > 400) fc[v.symbol].shift();
+        if (v.action !== 'HOLD') trades++;
         if (v.action !== 'HOLD') (emarks[v.symbol] ??= []).push({x, y: v.prediction_bps, qty: v.action === 'BUY' ? 1 : -1});
         row('signals', [et(v.timestamp),v.symbol,fmt(v.prediction_bps,4)+' bp',
           fmt(hurdle,4)+' bp',fmt(Math.abs(v.prediction_bps)-hurdle,4)+' bp',v.action]);
