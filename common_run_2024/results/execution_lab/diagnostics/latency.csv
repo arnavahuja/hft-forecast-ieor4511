@@ -1,0 +1,49 @@
+horizon,model,costs,latency_ms,fills,gross_pnl,fees,execution_cost,net_pnl
+30s,ridge_D,default costs,0,2,0.88,0.15,1.02,-0.15
+30s,ridge_D,default costs,10,2,0.88,0.15,1.02,-0.15
+30s,ridge_D,default costs,5000,2,0.88,0.15,1.02,-0.15
+30s,ridge_D,default costs,10000,2,0.88,0.15,1.02,-0.15
+30s,ridge_D,"no fees, no buffer",0,334,81.38,0.0,513.38,-432.0
+30s,ridge_D,"no fees, no buffer",10,334,81.38,0.0,513.38,-432.0
+30s,ridge_D,"no fees, no buffer",5000,334,81.38,0.0,513.38,-432.0
+30s,ridge_D,"no fees, no buffer",10000,338,-34.88,0.0,564.38,-599.25
+30s,LightGBM,default costs,0,0,0.0,0.0,0.0,0.0
+30s,LightGBM,default costs,10,0,0.0,0.0,0.0,0.0
+30s,LightGBM,default costs,5000,0,0.0,0.0,0.0,0.0
+30s,LightGBM,default costs,10000,0,0.0,0.0,0.0,0.0
+30s,LightGBM,"no fees, no buffer",0,67,35.25,0.0,101.75,-66.5
+30s,LightGBM,"no fees, no buffer",10,67,35.25,0.0,101.75,-66.5
+30s,LightGBM,"no fees, no buffer",5000,67,35.25,0.0,101.75,-66.5
+30s,LightGBM,"no fees, no buffer",10000,65,-123.62,0.0,166.38,-290.0
+1min,logit ridge,default costs,0,42,21.75,6.3,110.55,-88.8
+1min,logit ridge,default costs,10,42,21.75,6.3,110.55,-88.8
+1min,logit ridge,default costs,5000,42,21.75,6.3,110.55,-88.8
+1min,logit ridge,default costs,10000,38,-4.88,6.15,118.02,-122.9
+1min,logit ridge,"no fees, no buffer",0,1851,-482.5,0.0,1503.5,-1986.0
+1min,logit ridge,"no fees, no buffer",10,1851,-482.5,0.0,1503.5,-1986.0
+1min,logit ridge,"no fees, no buffer",5000,1851,-482.5,0.0,1503.5,-1986.0
+1min,logit ridge,"no fees, no buffer",10000,1807,-1088.75,0.0,1594.5,-2683.25
+1min,GRU,default costs,0,12166,-453.87,1800.98,9046.86,-9500.72
+1min,GRU,default costs,10,12166,-453.87,1800.98,9046.86,-9500.72
+1min,GRU,default costs,5000,12166,-453.87,1800.98,9046.86,-9500.72
+1min,GRU,default costs,10000,12124,-382.62,1780.47,9065.95,-9448.57
+1min,GRU,"no fees, no buffer",0,159988,-4036.08,0.0,82351.76,-86387.84
+1min,GRU,"no fees, no buffer",10,159988,-4036.08,0.0,82351.76,-86387.84
+1min,GRU,"no fees, no buffer",5000,159988,-4036.08,0.0,82351.76,-86387.84
+1min,GRU,"no fees, no buffer",10000,159564,-4883.95,0.0,83813.6,-88697.55
+5min,GRU,default costs,0,1658,1578.67,219.49,3007.7,-1429.02
+5min,GRU,default costs,10,1658,1578.67,219.49,3007.7,-1429.02
+5min,GRU,default costs,5000,1658,1578.67,219.49,3007.7,-1429.02
+5min,GRU,default costs,10000,1657,1227.83,223.16,3098.17,-1870.34
+5min,GRU,"no fees, no buffer",0,11167,-10.57,0.0,9957.18,-9967.75
+5min,GRU,"no fees, no buffer",10,11167,-10.57,0.0,9957.18,-9967.75
+5min,GRU,"no fees, no buffer",5000,11167,-10.57,0.0,9957.18,-9967.75
+5min,GRU,"no fees, no buffer",10000,11081,-753.96,0.0,10286.77,-11040.73
+5min,LightGBM,default costs,0,8512,2249.29,1141.06,11317.14,-9067.85
+5min,LightGBM,default costs,10,8512,2249.29,1141.06,11317.14,-9067.85
+5min,LightGBM,default costs,5000,8512,2249.29,1141.06,11317.14,-9067.85
+5min,LightGBM,default costs,10000,8388,242.22,1119.16,11439.33,-11197.11
+5min,LightGBM,"no fees, no buffer",0,24471,888.94,0.0,21029.78,-20140.84
+5min,LightGBM,"no fees, no buffer",10,24471,888.94,0.0,21029.78,-20140.84
+5min,LightGBM,"no fees, no buffer",5000,24471,888.94,0.0,21029.78,-20140.84
+5min,LightGBM,"no fees, no buffer",10000,24226,-624.41,0.0,21321.76,-21946.17
